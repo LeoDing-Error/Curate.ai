@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brew.ai — Personalized Beverage Guidance</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ═══════════ NAVIGATION ═══════════ -->
+<nav id="navbar">
+  <a href="#" class="nav-logo">Brew<span>.ai</span></a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#research">Research</a></li>
+    <li><a href="#pitch">Pitch</a></li>
+    <li><a href="#milestones">Process</a></li>
+    <li><a href="#approach">Approach</a></li>
+    <li><a href="#team">Team</a></li>
+  </ul>
+  <button class="hamburger" id="hamburger" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="hero" id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grain"></div>
+  <div class="hero-content">
+    <div class="hero-tag">HCI Design Project</div>
+    <h1>Your perfect drink,<br><em>personalized.</em></h1>
+    <p class="hero-desc">
+      Brew.ai is a smart beverage guidance system that helps home enthusiasts make café-quality coffee and tea — tailored to their taste, tools, skill level, and schedule.
+    </p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Domain</span>
+        <span class="hero-meta-value">Beverage Recommendation</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Methods</span>
+        <span class="hero-meta-value">User-Centered Design</span>
+      </div>
+      <div class="hero-meta-item">
+        <span class="hero-meta-label">Course</span>
+        <span class="hero-meta-value">Intro to HCI</span>
+      </div>
+    </div>
+  </div>
+  <div class="hero-deco">
+    <div class="hero-cup">
+      <div class="steam-line"></div>
+      <div class="steam-line"></div>
+      <div class="steam-line"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PROBLEM SPACE ═══════════ -->
+<section class="problem" id="problem">
+  <div class="reveal">
+    <div class="section-tag">The Problem</div>
+    <h2 class="section-title">Great taste shouldn't<br>require guesswork.</h2>
+    <p class="section-subtitle">
+      Millions of coffee and tea lovers invest in home equipment but can't replicate the drinks they love. Online recipes are inconsistent, tutorials are overwhelming, and nothing accounts for what you actually own, know, or have time for.
+    </p>
+  </div>
+  <div class="problem-grid reveal">
+    <div class="problem-card">
+      <div class="problem-icon time">⏱</div>
+      <h3>Time Pressure</h3>
+      <p>Nearly all participants cited time as a primary barrier. A 30-minute cold brew guide is useless when you have 5 minutes before work. Users need guidance matched to their real schedule.</p>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon equip">⚙️</div>
+      <h3>Equipment Mismatch</h3>
+      <p>Users own equipment they never use — or the wrong equipment for the drinks they want. Current systems recommend espresso drinks to users without espresso machines.</p>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon quality">☕</div>
+      <h3>Quality Gap</h3>
+      <p>The gap between café results and home attempts causes frustration, wasted ingredients, and equipment abandonment. Users lack personalized, skill-appropriate guidance.</p>
+    </div>
+  </div>
+  <div class="stat-row reveal">
+    <div class="stat-item">
+      <div class="stat-number">$183B</div>
+      <div class="stat-label">Projected specialty coffee market by 2030</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-number">83%</div>
+      <div class="stat-label">Home brewers dissatisfied with results</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-number">$24.6B</div>
+      <div class="stat-label">Projected tea market value</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ USER RESEARCH ═══════════ -->
+<section class="research" id="research">
+  <div class="reveal">
+    <div class="section-tag">P2 — User Research</div>
+    <h2 class="section-title">Listening to real users.</h2>
+    <p class="section-subtitle">
+      We conducted 9 in-depth interviews at local coffee shops and tea houses, speaking with people ranging from complete novices to experienced home baristas. Here are the key themes.
+    </p>
+  </div>
+  <div class="findings-grid">
+    <div class="finding-card reveal">
+      <div class="finding-number">01</div>
+      <h3>Convenience Beats Quality</h3>
+      <p>Even participants with full home setups frequently buy out when rushed or tired. Convenience consistently won over quality and cost savings, suggesting that speed and simplicity matter more than perfection.</p>
+    </div>
+    <div class="finding-card reveal">
+      <div class="finding-number">02</div>
+      <h3>Equipment ≠ Usage</h3>
+      <p>There's a significant gap between owning equipment and actually using it. One participant owns an espresso machine but never uses it. Others bought tools that don't match their current drink preferences.</p>
+    </div>
+    <div class="finding-card reveal">
+      <div class="finding-number">03</div>
+      <h3>Skepticism Is Real</h3>
+      <p>Users distrust digital recommendations due to perceived commercial bias. Any guidance system must earn trust through transparency, explainability, and proven results — not just branding.</p>
+    </div>
+    <div class="finding-card reveal">
+      <div class="finding-number">04</div>
+      <h3>Emotion Drives Discovery</h3>
+      <p>Following up on emotional language ("frustrated," "guilty," "excited") revealed the deepest insights. The desire to make drinks at home is tied to identity and aspiration, not just cost savings.</p>
+    </div>
+    <div class="quote-block reveal">
+      <p class="quote-text">I have a coffee machine at home that I literally never use. I know I should, but by the time I'd figure it out, I could already be at McDonald's with my coffee.</p>
+      <p class="quote-attr">— Participant (Jolene), Age 28, Government Worker</p>
+    </div>
+  </div>
+  <div class="participants-strip reveal">
+    <h3>Research Participants</h3>
+    <div class="participant-cards">
+      <div class="participant-chip">
+        <div class="participant-name">Jolene</div>
+        <div class="participant-desc">Convenience buyer, owns unused equipment</div>
+      </div>
+      <div class="participant-chip">
+        <div class="participant-name">Morgan</div>
+        <div class="participant-desc">Ex-barista, missing home tools</div>
+      </div>
+      <div class="participant-chip">
+        <div class="participant-name">Luna</div>
+        <div class="participant-desc">Novice brewer, basic setup</div>
+      </div>
+      <div class="participant-chip">
+        <div class="participant-name">Cayj</div>
+        <div class="participant-desc">Regular tea drinker, minimal setup</div>
+      </div>
+      <div class="participant-chip">
+        <div class="participant-name">David</div>
+        <div class="participant-desc">Experienced brewer, multiple setups</div>
+      </div>
+      <div class="participant-chip">
+        <div class="participant-name">+ 4 more</div>
+        <div class="participant-desc">9 total participants interviewed</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PITCH ═══════════ -->
+<section class="pitch" id="pitch">
+  <div class="reveal">
+    <div class="section-tag">P1 — The Pitch</div>
+    <h2 class="section-title">Framing the opportunity.</h2>
+    <p class="section-subtitle">
+      Our pitch explores the gap between café expectations and home reality — and why existing tools fail to bridge it.
+    </p>
+  </div>
+  <div class="video-embed reveal">
+    <video controls playsinline style="width:100%;border-radius:12px;display:block;">
+      <source src="CS 584 P1.mov" type="video/mp4">
+      Your browser does not support the video tag.
+    </video>
+  </div>
+  <div class="pitch-points reveal">
+    <div class="pitch-point">
+      <div class="pitch-point-icon">🎯</div>
+      <h4>The Right Recipe</h4>
+      <p>Matched to your specific taste preferences, not generic crowd favorites.</p>
+    </div>
+    <div class="pitch-point">
+      <div class="pitch-point-icon">🔧</div>
+      <h4>Your Actual Tools</h4>
+      <p>Recommendations filtered by equipment you actually own and can use.</p>
+    </div>
+    <div class="pitch-point">
+      <div class="pitch-point-icon">📈</div>
+      <h4>Skill-Appropriate</h4>
+      <p>Guidance that matches your current ability and helps you grow over time.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ MILESTONES ═══════════ -->
+<section class="milestones" id="milestones">
+  <div class="reveal">
+    <div class="section-tag">Design Process</div>
+    <h2 class="section-title">From research to reality.</h2>
+    <p class="section-subtitle">
+      A user-centered design process spanning six milestones — from understanding the problem space to delivering a tested, high-fidelity prototype.
+    </p>
+  </div>
+  <div class="timeline">
+    <div class="timeline-item active reveal">
+      <div class="timeline-dot">P1</div>
+      <div class="timeline-content">
+        <div class="milestone-label">Complete</div>
+        <h3>The Pitch</h3>
+        <p>Defined the problem space around home beverage preparation frustrations. Developed a compelling narrative around the $183B specialty coffee market and the 83% dissatisfaction rate among home brewers.</p>
+      </div>
+    </div>
+    <div class="timeline-item active reveal">
+      <div class="timeline-dot">P2</div>
+      <div class="timeline-content">
+        <div class="milestone-label">Complete</div>
+        <h3>User Research</h3>
+        <p>Conducted 9 interviews across coffee shops and tea houses. Identified three core themes: convenience vs. quality tension, equipment ownership gaps, and the critical role of time pressure in beverage decisions.</p>
+      </div>
+    </div>
+    <div class="timeline-item upcoming reveal">
+      <div class="timeline-dot">P3</div>
+      <div class="timeline-content">
+        <h3>Ideation & Lo-Fi Prototype</h3>
+        <p>Brainstorming sessions, sketch explorations, paper prototypes, and early usability testing with target users.</p>
+      </div>
+    </div>
+    <div class="timeline-item upcoming reveal">
+      <div class="timeline-dot">P4</div>
+      <div class="timeline-content">
+        <h3>Mid-Fi Prototype</h3>
+        <p>Interactive wireframes with core user flows — drink recommendation, equipment setup, and step-by-step preparation guidance.</p>
+      </div>
+    </div>
+    <div class="timeline-item upcoming reveal">
+      <div class="timeline-dot">A4</div>
+      <div class="timeline-content">
+        <h3>Heuristic Evaluation</h3>
+        <p>Expert evaluation against Nielsen's usability heuristics to identify and resolve interaction design issues.</p>
+      </div>
+    </div>
+    <div class="timeline-item upcoming reveal">
+      <div class="timeline-dot">P5</div>
+      <div class="timeline-content">
+        <h3>Hi-Fi Prototype</h3>
+        <p>Polished, pixel-perfect prototype with full visual design, micro-interactions, and refined user flows.</p>
+      </div>
+    </div>
+    <div class="timeline-item upcoming reveal">
+      <div class="timeline-dot">P6</div>
+      <div class="timeline-content">
+        <h3>Final Demo & Report</h3>
+        <p>Video walkthrough of the complete product with a comprehensive report documenting the entire design journey.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ APPROACH ═══════════ -->
+<section class="approach" id="approach">
+  <div class="reveal">
+    <div class="section-tag">Technical Approach</div>
+    <h2 class="section-title">How it works.</h2>
+    <p class="section-subtitle">
+      Brew.ai combines recommendation algorithms with user-centered design to deliver personalized, constraint-aware beverage guidance.
+    </p>
+  </div>
+  <div class="approach-grid reveal">
+    <div class="approach-card">
+      <h3>Content-Based Filtering</h3>
+      <p>Flavor profile vectors represent drinks across dimensions like sweetness, bitterness, body, and acidity. New users get immediate recommendations based on stated preferences — no interaction history needed.</p>
+      <div class="tech-pills">
+        <span class="tech-pill">Flavor Vectors</span>
+        <span class="tech-pill">Cold Start</span>
+        <span class="tech-pill">Feature Engineering</span>
+      </div>
+    </div>
+    <div class="approach-card">
+      <h3>Constraint-Aware Matching</h3>
+      <p>Every recommendation is filtered through real-world constraints: equipment ownership, available time, skill level, and ingredient access. No more espresso recipes for French press owners.</p>
+      <div class="tech-pills">
+        <span class="tech-pill">Taxonomy Mapping</span>
+        <span class="tech-pill">Multi-Criteria</span>
+        <span class="tech-pill">Feasibility</span>
+      </div>
+    </div>
+    <div class="approach-card">
+      <h3>Hybrid Learning</h3>
+      <p>As users interact, the system learns from both explicit feedback and implicit signals. Over time, recommendations evolve from content-based baselines to personalized collaborative patterns.</p>
+      <div class="tech-pills">
+        <span class="tech-pill">Collaborative Filtering</span>
+        <span class="tech-pill">Feedback Loop</span>
+        <span class="tech-pill">ML Pipeline</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ TEAM ═══════════ -->
+<section class="team" id="team">
+  <div class="reveal">
+    <div class="section-tag">The Team</div>
+    <h2 class="section-title">Who's behind Brew.ai</h2>
+  </div>
+  <div class="team-members reveal">
+    <div class="team-member">
+      <div class="team-avatar">LD</div>
+      <h4>Leo Ding</h4>
+      <p>Lead Researcher & Designer</p>
+    </div>
+    <div class="team-member">
+      <div class="team-avatar">AN</div>
+      <h4>Atharva Negi</h4>
+      <p>Designer & Developer</p>
+    </div>
+    <div class="team-member">
+      <div class="team-avatar">RS</div>
+      <h4>Riyan Shah</h4>
+      <p>Designer & Developer</p>
+    </div>
+    <div class="team-member">
+      <div class="team-avatar">KP</div>
+      <h4>Katie Park</h4>
+      <p>Designer & Researcher</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer>
+  <p>Brew.ai — Intro to HCI Project · 2025</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
