@@ -16,6 +16,7 @@
     <li><a href="#problem">Problem</a></li>
     <li><a href="#research">Research</a></li>
     <li><a href="#pitch">Pitch</a></li>
+    <li><a href="#ideation">Ideation</a></li>
     <li><a href="#milestones">Process</a></li>
     <li><a href="#approach">Approach</a></li>
     <li><a href="#team">Team</a></li>
@@ -201,6 +202,255 @@
   </div>
 </section>
 
+<!-- ═══════════ P3 — IDEATION & LO-FI ═══════════ -->
+<section class="ideation" id="ideation">
+  <div class="reveal">
+    <div class="section-tag">P3 — Ideation & Lo-Fi Prototype</div>
+    <h2 class="section-title">From ideas to<br>testable prototypes.</h2>
+    <p class="section-subtitle">
+      We brainstormed with Crazy 8s, organized insights with affinity diagrams, developed two competing concepts, built lo-fi prototypes in Figma, and tested them with real users.
+    </p>
+  </div>
+
+  <!-- Brainstorming -->
+  <div class="ideation-phase reveal">
+    <div class="phase-header">
+      <div class="phase-number">01</div>
+      <div>
+        <h3>Brainstorming with Crazy 8s</h3>
+        <p>Each team member sketched 8 ideas in timed intervals, then we spent 20 minutes discussing and building on each other's concepts. The "extra idea" slot unexpectedly became where we converged on a key feature none of us had previously discussed.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Affinity Diagram -->
+  <div class="ideation-phase reveal">
+    <div class="phase-header">
+      <div class="phase-number">02</div>
+      <div>
+        <h3>Affinity Diagram</h3>
+        <p>We organized our brainstorming output into four theme groups that shaped our design direction.</p>
+      </div>
+    </div>
+    <div class="affinity-grid">
+      <div class="affinity-group">
+        <div class="affinity-label" style="background: rgba(184, 92, 56, 0.12); color: var(--accent);">Group 1</div>
+        <h4>Tool & Ingredient Selection</h4>
+        <p>Equipment/ingredient selection, substitution suggestions, updatable inventory as users buy new things.</p>
+      </div>
+      <div class="affinity-group">
+        <div class="affinity-label" style="background: rgba(201, 149, 60, 0.12); color: var(--gold);">Group 2</div>
+        <h4>Drink Labeling & Recommendation</h4>
+        <p>Tags by skill level, time, and notes. Ratings based on user skill, taste-profile matching, substitution ratings.</p>
+      </div>
+      <div class="affinity-group">
+        <div class="affinity-label" style="background: rgba(122, 158, 126, 0.12); color: var(--matcha-dark);">Group 3</div>
+        <h4>Social Media Aspect</h4>
+        <p>Instagram-style feed, stories for sharing feedback, recipe images, reviews, and community tags.</p>
+      </div>
+      <div class="affinity-group">
+        <div class="affinity-label" style="background: rgba(92, 58, 40, 0.12); color: var(--medium-roast);">Group 4</div>
+        <h4>User Management</h4>
+        <p>Store taste preferences and equipment on first login, drink history profiles, community sharing.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Two Ideas -->
+  <div class="ideation-phase reveal">
+    <div class="phase-header">
+      <div class="phase-number">03</div>
+      <div>
+        <h3>Top Two Ideas</h3>
+        <p>From our brainstorming, we narrowed down to two distinct concepts and built lo-fi prototypes for each.</p>
+      </div>
+    </div>
+    <div class="ideas-comparison">
+      <div class="idea-card idea-a">
+        <div class="idea-badge">Idea A</div>
+        <h4>Social Media Beverage Feed</h4>
+        <p>An Instagram-style feed where users post homemade drinks, follow others, write reviews, and engage with a beverage community. Leverages the trust-based discovery our interviews revealed.</p>
+        <div class="idea-verdict">
+          <span class="verdict-pro">✓ Solves discovery gap</span>
+          <span class="verdict-pro">✓ Feeds recommendation engine</span>
+          <span class="verdict-con">✗ Cold start problem</span>
+          <span class="verdict-con">✗ Needs content moderation</span>
+        </div>
+      </div>
+      <div class="idea-card idea-b">
+        <div class="idea-badge">Idea B</div>
+        <h4>Smart Recipe Engine</h4>
+        <p>A step-by-step recipe engine accounting for your equipment, with search/filter, and automatic ingredient substitutions when you're missing something. Directly solves preparation inconsistency.</p>
+        <div class="idea-verdict">
+          <span class="verdict-pro">✓ Immediately useful</span>
+          <span class="verdict-pro">✓ Equipment-aware</span>
+          <span class="verdict-con">✗ Needs large database</span>
+          <span class="verdict-con">✗ Exploration challenge</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lo-Fi Prototypes -->
+  <div class="ideation-phase reveal">
+    <div class="phase-header">
+      <div class="phase-number">04</div>
+      <div>
+        <h3>Lo-Fi Prototypes</h3>
+        <p>We built interactive prototypes in Figma for both ideas, covering simple, medium, and complex tasks for each concept.</p>
+      </div>
+    </div>
+    <div class="prototype-showcase">
+      <div class="prototype-group">
+        <h4>Idea A — Social Feed Screens</h4>
+        <p class="prototype-desc">Home feed with stories, post detail with comments, create post flow, profile page, recipe linking, and review submission.</p>
+        <div class="task-list">
+          <div class="task-item">
+            <span class="task-complexity simple">Simple</span>
+            <span>Browse feed, tap a post, like it, check comments</span>
+          </div>
+          <div class="task-item">
+            <span class="task-complexity medium">Medium</span>
+            <span>Create a new post with photo, caption, and recipe link</span>
+          </div>
+          <div class="task-item">
+            <span class="task-complexity complex">Complex</span>
+            <span>Navigate from post to recipe, leave a star rating and review</span>
+          </div>
+        </div>
+      </div>
+      <div class="prototype-group">
+        <h4>Idea B — Recipe Engine Screens</h4>
+        <p class="prototype-desc">Recipe browsing with filters, My Café equipment page, recipe detail with substitution modals, custom item creation, and unit settings.</p>
+        <div class="task-list">
+          <div class="task-item">
+            <span class="task-complexity simple">Simple</span>
+            <span>Search and filter recipes by drink type and difficulty</span>
+          </div>
+          <div class="task-item">
+            <span class="task-complexity medium">Medium</span>
+            <span>Add equipment/ingredients to My Café, create custom items</span>
+          </div>
+          <div class="task-item">
+            <span class="task-complexity complex">Complex</span>
+            <span>Substitute ingredients via swap feature, change units to metric</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="figma-embed reveal">
+      <a href="https://www.figma.com/make/nd4vVu2eIZFOYnQ6QJiHC5/Create-App-Screens?t=btIZdRdpvxi2bDd9-1" target="_blank" class="figma-link">
+        <span class="figma-icon">
+          <svg width="20" height="20" viewBox="0 0 38 57" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="#1ABCFE"/><path d="M0 47.5C0 42.2533 4.25329 38 9.5 38H19V47.5C19 52.7467 14.7467 57 9.5 57C4.25329 57 0 52.7467 0 47.5Z" fill="#0ACF83"/><path d="M19 0V19H28.5C33.7467 19 38 14.7467 38 9.5C38 4.25329 33.7467 0 28.5 0H19Z" fill="#FF7262"/><path d="M0 9.5C0 14.7467 4.25329 19 9.5 19H19V0H9.5C4.25329 0 0 4.25329 0 9.5Z" fill="#F24E1E"/><path d="M0 28.5C0 33.7467 4.25329 38 9.5 38H19V19H9.5C4.25329 19 0 23.2533 0 28.5Z" fill="#A259FF"/></svg>
+        </span>
+        View Interactive Prototype in Figma →
+      </a>
+    </div>
+  </div>
+
+  <!-- Usability Testing -->
+  <div class="ideation-phase reveal">
+    <div class="phase-header">
+      <div class="phase-number">05</div>
+      <div>
+        <h3>Usability Testing</h3>
+        <p>We tested both prototypes with two participants using think-aloud protocol. Each session lasted ~25 minutes with tasks evaluated across both concepts.</p>
+      </div>
+    </div>
+    <div class="testers-row">
+      <div class="tester-card">
+        <div class="tester-avatar">A</div>
+        <div>
+          <h4>Reviewer A</h4>
+          <p>22-year-old senior, daily Starbucks buyer, heavy Instagram/TikTok user. Never brewed beyond a Keurig.</p>
+        </div>
+      </div>
+      <div class="tester-card">
+        <div class="tester-avatar">B</div>
+        <div>
+          <h4>Reviewer B</h4>
+          <p>24-year-old grad student, daily French press user. Follows coffee accounts on Instagram but doesn't post.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="testing-results reveal">
+      <h4 class="results-heading">Key Findings</h4>
+      <div class="results-grid">
+        <div class="result-card success">
+          <div class="result-icon">✓</div>
+          <h5>Substitute Feature Was the Star</h5>
+          <p>The ranked match quality labels and descriptions were the most praised element across both prototypes. Reviewer A: "It tells you why each one works."</p>
+        </div>
+        <div class="result-card success">
+          <div class="result-icon">✓</div>
+          <h5>My Café Resonated Instantly</h5>
+          <p>Reviewer B said unprompted: "If the app knows what I own, it should just show me what I can make." Both suggested auto-surfacing "What can I make now?"</p>
+        </div>
+        <div class="result-card success">
+          <div class="result-icon">✓</div>
+          <h5>Recipe Linking Was a Differentiator</h5>
+          <p>The "Recipe Used" linking in Idea A was independently praised by both as the feature that sets Curate apart from regular social media.</p>
+        </div>
+        <div class="result-card error">
+          <div class="result-icon">✗</div>
+          <h5>Recipe Link Tag Too Small</h5>
+          <p>The pill-shaped recipe tag on posts wasn't visually tappable. Reviewer A spent ~15 seconds looking for it. Fix: larger size, contrasting color.</p>
+        </div>
+        <div class="result-card error">
+          <div class="result-icon">✗</div>
+          <h5>Custom Item Button Hidden</h5>
+          <p>Both missed the "Add Custom Item" button below the fold in the scrollable list. Fix: fixed position or "Can't find your item?" prompt mid-list.</p>
+        </div>
+        <div class="result-card error">
+          <div class="result-icon">✗</div>
+          <h5>Settings Gear Not Discoverable</h5>
+          <p>Reviewer A tried tapping ingredient measurements before finding the gear icon. Fix: inline unit toggle directly on the recipe screen.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="testing-verdict reveal">
+      <div class="verdict-quote">
+        <p class="quote-text">"The Instagram part is nice for scrolling but the recipes and substitutions are what would make me keep it."</p>
+        <p class="quote-attr">— Reviewer A, on which concept to prioritize</p>
+      </div>
+      <div class="verdict-summary">
+        <h4>The Verdict</h4>
+        <p>Both reviewers preferred Idea B's recipe functionality as the core experience. Moving forward, we're merging both ideas with the <strong>Smart Recipe Engine as the foundation</strong> and the social feed as a complementary discovery layer.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Market Research -->
+  <div class="ideation-phase reveal">
+    <div class="phase-header">
+      <div class="phase-number">06</div>
+      <div>
+        <h3>Competitive Analysis</h3>
+        <p>We analyzed three existing solutions and found that all share common gaps that Curate addresses.</p>
+      </div>
+    </div>
+    <div class="competitors-grid">
+      <div class="competitor-card">
+        <h4>Coffee-AI</h4>
+        <p>AI-powered coffee recommendations based on ingredients on hand. Essentially a search engine — no personalization, no skill-level awareness, coffee only.</p>
+      </div>
+      <div class="competitor-card">
+        <h4>Caffio</h4>
+        <p>AI coffee sommelier powered by Apple Intelligence. Closest competitor, but coffee-only, Apple-exclusive, and lacks any social or community element.</p>
+      </div>
+      <div class="competitor-card">
+        <h4>HAL 8122</h4>
+        <p>Proprietary AI by Weaver's Coffee & Tea. Limited to their product catalog, text-only interface, no images or social features.</p>
+      </div>
+    </div>
+    <div class="value-add-strip reveal">
+      <p><strong>Curate's edge:</strong> Multi-beverage support (coffee + tea), equipment-aware guidance, skill-level matching, transparent recommendations free of brand sponsorship, and a social discovery feed — all gaps shared by every competitor.</p>
+    </div>
+  </div>
+</section>
+
 <!-- ═══════════ MILESTONES ═══════════ -->
 <section class="milestones" id="milestones">
   <div class="reveal">
@@ -227,11 +477,13 @@
         <p>Conducted 9 interviews across coffee shops and tea houses. Identified three core themes: convenience vs. quality tension, equipment ownership gaps, and the critical role of time pressure in beverage decisions.</p>
       </div>
     </div>
-    <div class="timeline-item upcoming reveal">
+    <div class="timeline-item active reveal">
       <div class="timeline-dot">P3</div>
       <div class="timeline-content">
+        <div class="milestone-label">Complete</div>
         <h3>Ideation & Lo-Fi Prototype</h3>
-        <p>Brainstorming sessions, sketch explorations, paper prototypes, and early usability testing with target users.</p>
+        <p>Brainstormed with Crazy 8s, created affinity diagrams, developed two competing concepts (Social Feed vs. Smart Recipe Engine), built and tested lo-fi prototypes with real users. Usability testing validated the recipe engine as the core experience.</p>
+        <a href="#ideation" class="milestone-link">View details ↗</a>
       </div>
     </div>
     <div class="timeline-item upcoming reveal">
