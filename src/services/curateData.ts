@@ -39,34 +39,94 @@ export type SavedRecipesState = {
 
 export const defaultRecipes: Recipe[] = [
   {
-    id: 'recipe-cold-brew',
-    name: 'Classic Cold Brew',
+    id: 'recipe-iced-oat-latte',
+    name: 'Iced Oat Latte',
     type: 'Coffee',
-    description: 'Smooth and low-acid coffee brewed overnight.',
+    description: 'Creamy iced espresso with oat milk and a smooth finish.',
     difficulty: 'Beginner',
-    minutes: 5,
-    requiredEquipment: ['Mason jar', 'Filter'],
-    steps: ['Add coarse grounds and water', 'Steep 12 hours', 'Strain and serve over ice'],
+    minutes: 10,
+    requiredEquipment: ['Espresso Machine', 'Tall Glass', 'Milk Frother'],
+    steps: [
+      'Pull two shots of espresso and let cool slightly.',
+      'Fill a tall glass with ice cubes.',
+      'Pour oat milk over the ice until the glass is three-quarters full.',
+      'Add vanilla syrup, top with espresso, and stir gently.',
+    ],
   },
   {
-    id: 'recipe-matcha-latte',
-    name: 'Oat Matcha Latte',
-    type: 'Tea',
-    description: 'Creamy, balanced matcha with gentle sweetness.',
-    difficulty: 'Intermediate',
-    minutes: 8,
-    requiredEquipment: ['Bowl', 'Whisk'],
-    steps: ['Sift matcha', 'Whisk with warm water', 'Steam milk and combine'],
-  },
-  {
-    id: 'recipe-aeropress',
-    name: 'Bright AeroPress',
+    id: 'recipe-caffe-americano',
+    name: 'Caffè Americano',
     type: 'Coffee',
-    description: 'Fast cup with clean flavor and high clarity.',
+    description: 'A balanced long espresso with a clean, warming body.',
+    difficulty: 'Beginner',
+    minutes: 10,
+    requiredEquipment: ['Espresso Machine', 'Mug'],
+    steps: [
+      'Heat water just off the boil.',
+      'Pull two fresh espresso shots.',
+      'Pour the hot water into your mug.',
+      'Top with espresso and serve immediately.',
+    ],
+  },
+  {
+    id: 'recipe-chai-concentrate',
+    name: 'Chai Concentrate',
+    type: 'Tea',
+    description: 'Spiced tea concentrate ready for quick lattes throughout the week.',
+    difficulty: 'Beginner',
+    minutes: 15,
+    requiredEquipment: ['Saucepan', 'Strainer', 'Bottle'],
+    steps: [
+      'Add water, black tea, and chai spices to a saucepan.',
+      'Bring to a gentle simmer for 8 minutes.',
+      'Stir in honey and simmer for 2 more minutes.',
+      'Strain, cool, and bottle the concentrate.',
+    ],
+  },
+  {
+    id: 'recipe-espresso-tonic',
+    name: 'Espresso Tonic',
+    type: 'Coffee',
+    description: 'A bright, sparkling espresso drink with crisp tonic and citrus lift.',
     difficulty: 'Intermediate',
-    minutes: 7,
-    requiredEquipment: ['AeroPress', 'Kettle'],
-    steps: ['Rinse filter', 'Add medium-fine coffee', 'Press at 1:30 and dilute'],
+    minutes: 5,
+    requiredEquipment: ['Espresso Machine', 'Tall Glass'],
+    steps: [
+      'Fill a tall glass with ice cubes.',
+      'Add chilled tonic water.',
+      'Pull a fresh double espresso.',
+      'Pour the espresso gently over the tonic.',
+    ],
+  },
+  {
+    id: 'recipe-cold-brew',
+    name: 'Cold Brew',
+    type: 'Coffee',
+    description: 'Smooth and low-acid coffee brewed cold for a mellow finish.',
+    difficulty: 'Intermediate',
+    minutes: 720,
+    requiredEquipment: ['Cold Brew Pitcher', 'Coffee Grinder', 'Filter'],
+    steps: [
+      'Grind coffee coarse and add it to the brewer.',
+      'Pour in cold water and stir until saturated.',
+      'Steep in the fridge for 12 hours.',
+      'Strain and serve over fresh ice.',
+    ],
+  },
+  {
+    id: 'recipe-vietnamese-coffee',
+    name: 'Vietnamese Coffee',
+    type: 'Coffee',
+    description: 'Rich and sweet coffee layered over condensed milk.',
+    difficulty: 'Beginner',
+    minutes: 8,
+    requiredEquipment: ['Phin Filter', 'Glass'],
+    steps: [
+      'Add condensed milk to the bottom of your glass.',
+      'Load the phin with coffee and bloom with a little hot water.',
+      'Fill the brewer and let the coffee drip through.',
+      'Stir and serve hot or over ice.',
+    ],
   },
 ]
 
@@ -152,12 +212,12 @@ export function subscribeRecipes(
   )
 }
 
-function useLocalPersistenceForUser(userId: string): boolean {
+function shouldUseLocalPersistenceForUser(userId: string): boolean {
   return !db || userId === 'guest-user'
 }
 
 export async function loadSavedRecipes(userId: string): Promise<string[]> {
-  if (useLocalPersistenceForUser(userId)) return getSavedFromLocalStorage()
+  if (shouldUseLocalPersistenceForUser(userId)) return getSavedFromLocalStorage()
 
   try {
     const ref = doc(db!, 'users', userId, 'private', 'savedRecipes')
@@ -172,7 +232,7 @@ export async function loadSavedRecipes(userId: string): Promise<string[]> {
 }
 
 export async function saveSavedRecipes(userId: string, recipeIds: string[]): Promise<void> {
-  if (useLocalPersistenceForUser(userId)) {
+  if (shouldUseLocalPersistenceForUser(userId)) {
     localStorage.setItem(LOCAL_SAVED_RECIPES_KEY, JSON.stringify(recipeIds))
     return
   }
