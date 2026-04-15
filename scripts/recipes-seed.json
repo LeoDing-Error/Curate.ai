@@ -1,0 +1,32 @@
+[
+  {
+    "id": "recipe-cold-brew",
+    "name": "Classic Cold Brew",
+    "type": "Coffee",
+    "description": "Smooth and low-acid coffee brewed overnight.",
+    "difficulty": "Beginner",
+    "minutes": 5,
+    "requiredEquipment": ["Mason jar", "Filter"],
+    "steps": ["Add coarse grounds and water", "Steep 12 hours", "Strain and serve over ice"]
+  },
+  {
+    "id": "recipe-matcha-latte",
+    "name": "Oat Matcha Latte",
+    "type": "Tea",
+    "description": "Creamy, balanced matcha with gentle sweetness.",
+    "difficulty": "Intermediate",
+    "minutes": 8,
+    "requiredEquipment": ["Bowl", "Whisk"],
+    "steps": ["Sift matcha", "Whisk with warm water", "Steam milk and combine"]
+  },
+  {
+    "id": "recipe-aeropress",
+    "name": "Bright AeroPress",
+    "type": "Coffee",
+    "description": "Fast cup with clean flavor and high clarity.",
+    "difficulty": "Intermediate",
+    "minutes": 7,
+    "requiredEquipment": ["AeroPress", "Kettle"],
+    "steps": ["Rinse filter", "Add medium-fine coffee", "Press at 1:30 and dilute"]
+  }
+]
