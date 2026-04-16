@@ -6,8 +6,15 @@
     "description": "Smooth and low-acid coffee brewed overnight.",
     "difficulty": "Beginner",
     "minutes": 5,
+    "ingredients": [
+      { "amount": "1 cup", "name": "Coarse coffee" },
+      { "amount": "4 cups", "name": "Cold water" }
+    ],
     "requiredEquipment": ["Mason jar", "Filter"],
-    "steps": ["Add coarse grounds and water", "Steep 12 hours", "Strain and serve over ice"]
+    "steps": ["Add coarse grounds and water", "Steep 12 hours", "Strain and serve over ice"],
+    "rating": "4.7",
+    "tip": "Use a paper filter after steeping for the cleanest body.",
+    "imageKey": "browse-4"
   },
   {
     "id": "recipe-matcha-latte",
@@ -16,8 +23,16 @@
     "description": "Creamy, balanced matcha with gentle sweetness.",
     "difficulty": "Intermediate",
     "minutes": 8,
+    "ingredients": [
+      { "amount": "1 tsp", "name": "Matcha powder" },
+      { "amount": "2 oz", "name": "Warm water" },
+      { "amount": "6 oz", "name": "Oat milk" }
+    ],
     "requiredEquipment": ["Bowl", "Whisk"],
-    "steps": ["Sift matcha", "Whisk with warm water", "Steam milk and combine"]
+    "steps": ["Sift matcha", "Whisk with warm water", "Steam milk and combine"],
+    "rating": "4.6",
+    "tip": "Sift matcha first to avoid clumps in the final drink.",
+    "imageKey": "browse-2"
   },
   {
     "id": "recipe-aeropress",
@@ -26,7 +41,14 @@
     "description": "Fast cup with clean flavor and high clarity.",
     "difficulty": "Intermediate",
     "minutes": 7,
+    "ingredients": [
+      { "amount": "17 g", "name": "Coffee" },
+      { "amount": "220 g", "name": "Water" }
+    ],
     "requiredEquipment": ["AeroPress", "Kettle"],
-    "steps": ["Rinse filter", "Add medium-fine coffee", "Press at 1:30 and dilute"]
+    "steps": ["Rinse filter", "Add medium-fine coffee", "Press at 1:30 and dilute"],
+    "rating": "4.4",
+    "tip": "Use water just off boil and a short steep for clarity.",
+    "imageKey": "browse-1"
   }
 ]

@@ -40,7 +40,10 @@ let n = 0
 for (const r of recipes) {
   if (!r || typeof r.id !== 'string') continue
   const { id, ...fields } = r
-  batch.set(db.collection('recipes').doc(id), fields)
+  batch.set(db.collection('recipes').doc(id), {
+    ...fields,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  })
   n++
   if (n % 400 === 0) {
     await batch.commit()

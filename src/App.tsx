@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type ReactNode,
@@ -26,10 +27,8 @@ import {
   type EquipmentItem,
   type IngredientItem,
   type Recipe,
-  loadSavedRecipes,
-  loadUserCafe,
-  saveSavedRecipes,
-  saveUserCafe,
+  loadUserProfile,
+  saveUserProfilePatch,
   signInGuest,
   subscribeRecipes,
 } from './services/curateData'
@@ -39,18 +38,6 @@ type ProfileTab = 'grid' | 'star' | 'bookmark'
 type CategoryFilter = 'All' | 'Coffee' | 'Tea' | 'Iced' | 'Hot' | 'Quick'
 type InventoryEditor = 'equipment' | 'ingredient' | null
 
-type IngredientLine = {
-  amount: string
-  name: string
-}
-
-type RecipePreset = {
-  image: string
-  ingredients: IngredientLine[]
-  rating: string
-  tip: string
-}
-
 type CurateContextValue = {
   addEquipment: () => void
   addIngredient: () => void
@@ -58,10 +45,8 @@ type CurateContextValue = {
   ingredients: IngredientItem[]
   newEquipment: string
   newIngredient: string
-  persistCafe: () => Promise<void>
   recipes: Recipe[]
   recipesLoading: boolean
-  saveMessage: string
   savedRecipeIds: Set<string>
   setEquipment: Dispatch<SetStateAction<EquipmentItem[]>>
   setIngredients: Dispatch<SetStateAction<IngredientItem[]>>
@@ -103,77 +88,16 @@ const PROFILE_GALLERY = [
   browseImages[0],
 ] as const
 
-const RECIPE_PRESETS: Record<string, RecipePreset> = {
-  caffeamericano: {
-    image: browseImages[1],
-    ingredients: [
-      { amount: '2 shots', name: 'Espresso' },
-      { amount: '6 oz', name: 'Hot water' },
-    ],
-    rating: '4.2',
-    tip: 'Pour the water after the espresso so the crema stays visible.',
-  },
-  chaiconcentrate: {
-    image: browseImages[2],
-    ingredients: [
-      { amount: '2 cups', name: 'Black tea' },
-      { amount: '1 tbsp', name: 'Chai spices' },
-      { amount: '2 tbsp', name: 'Honey' },
-    ],
-    rating: '4.8',
-    tip: 'Steep the spices first, then add tea to keep the concentrate smooth.',
-  },
-  coldbrew: {
-    image: browseImages[4],
-    ingredients: [
-      { amount: '1 cup', name: 'Coarse coffee' },
-      { amount: '4 cups', name: 'Cold water' },
-    ],
-    rating: '4.7',
-    tip: 'A paper filter after steeping gives you the cleanest cold brew finish.',
-  },
-  espressotonic: {
-    image: browseImages[3],
-    ingredients: [
-      { amount: '2 shots', name: 'Espresso' },
-      { amount: '4 oz', name: 'Tonic water' },
-      { amount: '1 cup', name: 'Ice' },
-    ],
-    rating: '4.3',
-    tip: 'Pour the espresso gently over the tonic to preserve the layered look.',
-  },
-  icedoatlatte: {
-    image: browseImages[0],
-    ingredients: [
-      { amount: '2 shots', name: 'Espresso' },
-      { amount: '1 cup', name: 'Oat milk' },
-      { amount: '1 cup', name: 'Ice' },
-      { amount: '1 tbsp', name: 'Vanilla syrup' },
-    ],
-    rating: '4.5',
-    tip: 'Shake the oat milk well before pouring so the texture stays silky.',
-  },
-  vietnamesecoffee: {
-    image: browseImages[5],
-    ingredients: [
-      { amount: '2 tbsp', name: 'Ground coffee' },
-      { amount: '2 tbsp', name: 'Condensed milk' },
-      { amount: '4 oz', name: 'Hot water' },
-    ],
-    rating: '4.6',
-    tip: 'Let the condensed milk settle, then stir only right before serving.',
-  },
+const RECIPE_IMAGE_BY_KEY: Record<string, string> = {
+  'browse-0': browseImages[0],
+  'browse-1': browseImages[1],
+  'browse-2': browseImages[2],
+  'browse-3': browseImages[3],
+  'browse-4': browseImages[4],
+  'browse-5': browseImages[5],
 }
 
 const CurateContext = createContext<CurateContextValue | null>(null)
-
-function normalizeRecipeKey(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .toLowerCase()
-}
 
 function difficultyLabel(difficulty: Recipe['difficulty']): string {
   if (difficulty === 'Beginner') return 'Easy'
@@ -195,12 +119,6 @@ function formatHandle(userId: string): string {
   return short ? `${short}_brews` : 'curate_user'
 }
 
-function recipeRating(id: string): string {
-  let hash = 0
-  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
-  return (4 + (hash % 8) / 10).toFixed(1)
-}
-
 function matchesCategory(recipe: Recipe, category: CategoryFilter): boolean {
   if (category === 'All') return true
   if (category === 'Coffee') return recipe.type === 'Coffee'
@@ -211,23 +129,8 @@ function matchesCategory(recipe: Recipe, category: CategoryFilter): boolean {
   return true
 }
 
-function recipePreset(recipe: Recipe, index: number): RecipePreset {
-  const preset = RECIPE_PRESETS[normalizeRecipeKey(recipe.name)]
-  if (preset) return preset
-
-  return {
-    image: browseImages[index % browseImages.length],
-    ingredients: [
-      {
-        amount: recipe.type === 'Coffee' ? '2 tbsp' : '1 tbsp',
-        name: recipe.type === 'Coffee' ? 'Ground coffee' : 'Tea base',
-      },
-      { amount: '6 oz', name: 'Water' },
-      { amount: 'To taste', name: 'Sweetener' },
-    ],
-    rating: recipeRating(recipe.id),
-    tip: 'Taste after each step so the final cup matches your preferred balance.',
-  }
+function recipeImage(recipe: Recipe, index: number): string {
+  return RECIPE_IMAGE_BY_KEY[recipe.imageKey] ?? browseImages[index % browseImages.length]
 }
 
 function useCurate() {
@@ -431,7 +334,6 @@ function RecipesPage() {
 
       <div className="recipes-grid">
         {filteredRecipes.map((recipe, index) => {
-          const preset = recipePreset(recipe, index)
           const saved = savedRecipeIds.has(recipe.id)
           const hasEquipment = recipe.requiredEquipment.every((item) =>
             equipment.some((owned) => owned.name.toLowerCase() === item.toLowerCase()),
@@ -452,7 +354,7 @@ function RecipesPage() {
               }}
             >
               <div className="recipe-card__media">
-                <img src={preset.image} alt={recipe.name} />
+                <img src={recipeImage(recipe, index)} alt={recipe.name} />
               </div>
               <div className="recipe-card__body">
                 <h2>{recipe.name}</h2>
@@ -478,7 +380,7 @@ function RecipesPage() {
                   </span>
                   <span className="rating-pill">
                     <StarIcon />
-                    {preset.rating}
+                    {recipe.rating}
                   </span>
                 </div>
               </div>
@@ -511,13 +413,12 @@ function RecipeDetailPage() {
     return <Navigate to="/recipes" replace />
   }
 
-  const preset = recipePreset(recipe, recipeIndex)
   const saved = savedRecipeIds.has(recipe.id)
 
   return (
     <section className="screen-scroll">
       <div className="hero-card">
-        <img className="hero-card__image" src={preset.image} alt={recipe.name} />
+        <img className="hero-card__image" src={recipeImage(recipe, recipeIndex)} alt={recipe.name} />
         <div className="hero-card__actions">
           <button type="button" className="hero-button" aria-label="Go back" onClick={() => navigate('/recipes')}>
             <ArrowLeftIcon />
@@ -542,7 +443,7 @@ function RecipeDetailPage() {
               <span>{formatMinutes(recipe.minutes)}</span>
               <span className="rating-pill">
                 <StarIcon />
-                {preset.rating}
+                {recipe.rating}
               </span>
             </div>
           </div>
@@ -556,7 +457,7 @@ function RecipeDetailPage() {
         <section className="detail-section">
           <h2>Ingredients</h2>
           <div className="detail-list">
-            {preset.ingredients.map((ingredient) => (
+            {recipe.ingredients.map((ingredient) => (
               <div key={`${recipe.id}-${ingredient.name}`} className="detail-list__row">
                 <span>{ingredient.name}</span>
                 <span>{ingredient.amount}</span>
@@ -594,7 +495,7 @@ function RecipeDetailPage() {
           </div>
           <div>
             <strong>Pro Tip</strong>
-            <p>{preset.tip}</p>
+            <p>{recipe.tip}</p>
           </div>
         </section>
       </div>
@@ -627,7 +528,6 @@ function StartMakingPage() {
     return <Navigate to="/recipes" replace />
   }
 
-  const preset = recipePreset(recipe, recipeIndex)
   const totalSteps = Math.max(recipe.steps.length, 1)
   const currentStep = Math.min(Math.max(Number(stepIndex ?? '1') || 1, 1), totalSteps)
   const currentInstruction = recipe.steps[currentStep - 1] ?? recipe.steps[0]
@@ -663,7 +563,7 @@ function StartMakingPage() {
       <section className="step-card step-card--ingredients">
         <div className="step-card__block">
           <span className="eyebrow">Ingredients needed</span>
-          {preset.ingredients.slice(0, 3).map((ingredient) => (
+          {recipe.ingredients.slice(0, 3).map((ingredient) => (
             <div key={`${recipe.id}-${ingredient.name}`} className="detail-list__row">
               <span>{ingredient.name}</span>
               <span>{ingredient.amount}</span>
@@ -688,7 +588,7 @@ function StartMakingPage() {
         </div>
         <div>
           <strong>Pro Tip</strong>
-          <p>{preset.tip}</p>
+          <p>{recipe.tip}</p>
         </div>
       </section>
 
@@ -766,9 +666,7 @@ function MyCafePage() {
     ingredients,
     newEquipment,
     newIngredient,
-    persistCafe,
     recipes,
-    saveMessage,
     setNewEquipment,
     setNewIngredient,
   } = useCurate()
@@ -857,13 +755,6 @@ function MyCafePage() {
         </div>
       </div>
 
-      <div className="save-row">
-        <button type="button" className="primary-button" onClick={() => void persistCafe()}>
-          Save My Cafe
-        </button>
-        {saveMessage ? <p className="status-note">{saveMessage}</p> : null}
-      </div>
-
       <section className="detail-section">
         <h2>What can I make now?</h2>
         {canMakeNow.length === 0 ? (
@@ -872,7 +763,7 @@ function MyCafePage() {
           <div className="recommendation-list">
             {canMakeNow.map((recipe, index) => (
               <Link key={recipe.id} to={`/recipes/${recipe.id}`} className="recommendation-card">
-                <img src={recipePreset(recipe, index).image} alt={recipe.name} />
+                <img src={recipeImage(recipe, index)} alt={recipe.name} />
                 <div>
                   <strong>{recipe.name}</strong>
                   <span>
@@ -1003,7 +894,7 @@ function ProfilePage() {
           <div className="recommendation-list">
             {bookmarkedRecipes.map((recipe, index) => (
               <Link key={recipe.id} to={`/recipes/${recipe.id}`} className="recommendation-card">
-                <img src={recipePreset(recipe, index).image} alt={recipe.name} />
+                <img src={recipeImage(recipe, index)} alt={recipe.name} />
                 <div>
                   <strong>{recipe.name}</strong>
                   <span>
@@ -1032,7 +923,7 @@ export default function App() {
   const [ingredients, setIngredients] = useState<IngredientItem[]>([])
   const [newEquipment, setNewEquipment] = useState('')
   const [newIngredient, setNewIngredient] = useState('')
-  const [saveMessage, setSaveMessage] = useState('')
+  const didHydrateProfile = useRef(false)
   useEffect(() => {
     const unsubscribe = subscribeRecipes(
       (list) => {
@@ -1050,11 +941,12 @@ export default function App() {
   useEffect(() => {
     const load = async () => {
       const uid = await signInGuest()
-      const [cafeState, savedIds] = await Promise.all([loadUserCafe(uid), loadSavedRecipes(uid)])
+      const profile = await loadUserProfile(uid)
       setUserId(uid)
-      setEquipment(cafeState.equipment)
-      setIngredients(cafeState.ingredients)
-      setSavedRecipeIds(new Set(savedIds))
+      setEquipment(profile.equipment)
+      setIngredients(profile.ingredients)
+      setSavedRecipeIds(new Set(profile.savedRecipeIds))
+      didHydrateProfile.current = true
     }
 
     void load()
@@ -1066,7 +958,7 @@ export default function App() {
         const next = new Set(current)
         if (next.has(recipeId)) next.delete(recipeId)
         else next.add(recipeId)
-        void saveSavedRecipes(userId, [...next])
+        void saveUserProfilePatch(userId, { savedRecipeIds: [...next] })
         return next
       })
     },
@@ -1087,10 +979,12 @@ export default function App() {
     setNewIngredient('')
   }, [newIngredient])
 
-  const persistCafe = useCallback(async () => {
-    await saveUserCafe(userId, { equipment, ingredients })
-    setSaveMessage('Saved to Firebase successfully.')
-    window.setTimeout(() => setSaveMessage(''), 2500)
+  useEffect(() => {
+    if (!didHydrateProfile.current) return
+    const timeoutId = window.setTimeout(() => {
+      void saveUserProfilePatch(userId, { equipment, ingredients })
+    }, 300)
+    return () => window.clearTimeout(timeoutId)
   }, [equipment, ingredients, userId])
 
   const contextValue = useMemo<CurateContextValue>(
@@ -1101,10 +995,8 @@ export default function App() {
       ingredients,
       newEquipment,
       newIngredient,
-      persistCafe,
       recipes,
       recipesLoading,
-      saveMessage,
       savedRecipeIds,
       setEquipment,
       setIngredients,
@@ -1120,10 +1012,8 @@ export default function App() {
       ingredients,
       newEquipment,
       newIngredient,
-      persistCafe,
       recipes,
       recipesLoading,
-      saveMessage,
       savedRecipeIds,
       toggleSavedRecipe,
       userId,
