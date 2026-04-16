@@ -1,0 +1,143 @@
+.reviews-modal {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.reviews-modal::-webkit-scrollbar { display: none; }
+
+/* Add review section */
+.add-review-section {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.add-review-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 14px;
+}
+
+.review-form-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  margin-top: 12px;
+}
+
+.stars-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.star-btn {
+  background: none;
+  border: none;
+  font-size: 30px;
+  cursor: pointer;
+  color: var(--tan);
+  padding: 0;
+  line-height: 1;
+  transition: color 0.12s;
+}
+.star-btn.filled { color: var(--gold); }
+
+.review-form-textarea {
+  width: 100%;
+  background: var(--card-bg);
+  border: none;
+  border-radius: 12px;
+  padding: 13px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text);
+  resize: none;
+  height: 90px;
+  outline: none;
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+.review-form-textarea::placeholder { color: var(--text-muted); }
+
+.review-submitted-msg {
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 500;
+  margin-bottom: 10px;
+}
+
+.submit-review-form-btn {
+  width: 100%;
+  background: var(--sand);
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: background 0.2s, color 0.2s;
+}
+.submit-review-form-btn.active {
+  background: var(--brown);
+  color: white;
+}
+.submit-review-form-btn:disabled { cursor: not-allowed; }
+
+/* Existing reviews */
+.existing-reviews {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.no-reviews-text {
+  font-size: 14px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 20px 0;
+}
+
+.review-item {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.review-item:last-child { border-bottom: none; }
+
+.review-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+
+.reviewer-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.review-item-time {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.review-item-stars {
+  color: var(--gold);
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.review-item-text {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.review-helpful {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
