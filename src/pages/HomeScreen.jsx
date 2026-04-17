@@ -44,7 +44,7 @@ const BookmarkIcon = ({ saved }) => (
 
 export default function HomeScreen() {
   const { feed, toggleLike, addComment, toggleSaveRecipe, pushModal,
-          getRecipeById, recipes, setActiveTab } = useApp();
+          getRecipeById, recipes, setActiveTab, user } = useApp();
   const [cmtInputs, setCmtInputs]       = useState({});
   const [expandedCmts, setExpandedCmts] = useState({});
 
@@ -102,6 +102,7 @@ export default function HomeScreen() {
         {feed.map(post => {
           const showCmts   = expandedCmts[post.id];
           const recipeSaved = isRecipeSaved(post.recipeId);
+          const isOwnPost = (user?.id && post.userId === user.id) || post.username === user?.username;
 
           return (
             <article key={post.id} className="post-card">
@@ -111,7 +112,7 @@ export default function HomeScreen() {
                   <PersonIcon size={14} />
                 </div>
                 <span className="post-username">{post.username}</span>
-                {post.userId !== 'user_alex' && (
+                {!isOwnPost && (
                   <button className="follow-btn">Follow</button>
                 )}
               </div>
