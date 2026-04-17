@@ -1,4 +1,10 @@
-import { signInAnonymously } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInAnonymously,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
 import {
   doc,
   getDoc,
@@ -23,10 +29,19 @@ const APP_COLLECTION = 'appState';
 const APP_DOC_ID = 'main';
 const USERS_COLLECTION = 'users';
 const GUEST_UID_STORAGE_KEY = 'curate_guest_uid';
+const GUEST_UID_SUFFIX_LENGTH = 16;
 const DEFAULT_LIKED_POST_IDS = INITIAL_FEED.filter((post) => post.liked).map((post) => post.id);
 const DEFAULT_SAVED_RECIPE_IDS = INITIAL_RECIPES.filter((recipe) => recipe.saved).map((recipe) => recipe.id);
 
 export const isFirebaseEnabled = Boolean(db && auth && hasFirebaseConfig);
+
+function ensureFirebaseConfigured() {
+  if (!isFirebaseEnabled) {
+    throw new Error(
+      'Firebase is not configured. Add REACT_APP_FIREBASE_* values to .env.local before logging in.'
+    );
+  }
+}
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -34,6 +49,10 @@ function clone(value) {
 
 function normalizeText(value) {
   return String(value || '').trim();
+}
+
+function normalizeEmail(value) {
+  return normalizeText(value).toLowerCase();
 }
 
 function isObject(value) {
@@ -273,8 +292,20 @@ function userDocRef(uid) {
   return doc(db, USERS_COLLECTION, uid);
 }
 
+function randomBase36(length) {
+  let output = '';
+  while (output.length < length) {
+    output += Math.random().toString(36).slice(2);
+  }
+  return output.slice(0, length);
+}
+
+function isValidGuestUid(value) {
+  return /^guest_[a-z0-9]{16}$/.test(String(value || ''));
+}
+
 function getOrCreateGuestUid() {
-  const fallback = `guest_${Math.random().toString(36).slice(2, 18)}`;
+  const fallback = `guest_${randomBase36(GUEST_UID_SUFFIX_LENGTH)}`;
 
   if (typeof window === 'undefined' || !window.localStorage) {
     return fallback;
@@ -282,7 +313,7 @@ function getOrCreateGuestUid() {
 
   try {
     const existing = window.localStorage.getItem(GUEST_UID_STORAGE_KEY);
-    if (existing) return existing;
+    if (isValidGuestUid(existing)) return existing;
 
     window.localStorage.setItem(GUEST_UID_STORAGE_KEY, fallback);
     return fallback;
@@ -292,9 +323,7 @@ function getOrCreateGuestUid() {
 }
 
 async function ensureUid() {
-  if (!auth || !db) {
-    throw new Error('Firebase is not configured.');
-  }
+  ensureFirebaseConfigured();
 
   if (auth.currentUser) {
     return auth.currentUser.uid;
@@ -306,6 +335,35 @@ async function ensureUid() {
   } catch {
     return getOrCreateGuestUid();
   }
+}
+
+function resolveAuthUser() {
+  if (!auth) return Promise.resolve(null);
+
+  return new Promise((resolve) => {
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (user) => {
+        unsubscribe();
+        resolve(user || null);
+      },
+      () => {
+        unsubscribe();
+        resolve(auth.currentUser || null);
+      }
+    );
+  });
+}
+
+function buildUserDataFromAuthUser(authUser, overrides = {}) {
+  return normalizeUserFields(
+    {
+      username: overrides.username,
+      name: overrides.name || authUser?.displayName || '',
+      email: overrides.email || authUser?.email || '',
+    },
+    CURRENT_USER
+  );
 }
 
 async function fetchMergedState(uid, userData = {}) {
@@ -392,15 +450,70 @@ async function mutateState(userData, mutator) {
 }
 
 export async function bootstrapFromFirebase(userData = {}) {
-  if (!isFirebaseEnabled) {
-    throw new Error(
-      'Firebase is not configured. Add REACT_APP_FIREBASE_* values to .env.local before logging in.'
-    );
-  }
+  ensureFirebaseConfigured();
 
   const uid = await ensureUid();
   await ensureDocs(uid, userData);
   return fetchMergedState(uid, userData);
+}
+
+export async function signupWithEmailInFirebase({ email, password, name } = {}) {
+  ensureFirebaseConfigured();
+
+  const normalizedEmail = normalizeEmail(email);
+  const normalizedPassword = String(password || '');
+
+  if (!normalizedEmail || !normalizedPassword) {
+    throw new Error('Email and password are required.');
+  }
+
+  const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, normalizedPassword);
+  const userData = buildUserDataFromAuthUser(credential.user, { email: normalizedEmail, name });
+
+  await ensureDocs(credential.user.uid, userData);
+  return fetchMergedState(credential.user.uid, userData);
+}
+
+export async function loginWithEmailInFirebase({ email, password } = {}) {
+  ensureFirebaseConfigured();
+
+  const normalizedEmail = normalizeEmail(email);
+  const normalizedPassword = String(password || '');
+
+  if (!normalizedEmail || !normalizedPassword) {
+    throw new Error('Email and password are required.');
+  }
+
+  const credential = await signInWithEmailAndPassword(auth, normalizedEmail, normalizedPassword);
+  const userData = buildUserDataFromAuthUser(credential.user, { email: normalizedEmail });
+
+  await ensureDocs(credential.user.uid, userData);
+  return fetchMergedState(credential.user.uid, userData);
+}
+
+export async function restoreSessionFromFirebase() {
+  ensureFirebaseConfigured();
+
+  const authUser = await resolveAuthUser();
+  if (!authUser || authUser.isAnonymous) {
+    return null;
+  }
+
+  const userData = buildUserDataFromAuthUser(authUser);
+  await ensureDocs(authUser.uid, userData);
+  return fetchMergedState(authUser.uid, userData);
+}
+
+export async function logoutFromFirebase() {
+  if (!auth) return;
+  await signOut(auth);
+
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem(GUEST_UID_STORAGE_KEY);
+  } catch {
+    // no-op
+  }
 }
 
 export async function toggleLikeInFirebase(postId, userData = {}) {

@@ -75,6 +75,21 @@
 }
 .edit-profile-btn:hover { background: var(--sand); }
 
+.logout-btn {
+  width: calc(100% - 32px);
+  margin: 0 16px 12px;
+  border: 1.5px solid #c8695c;
+  background: none;
+  border-radius: 10px;
+  padding: 10px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #9f3f33;
+}
+.logout-btn:hover { background: #fff0ec; }
+
 .profile-bio {
   font-size: 13px;
   color: var(--text-muted);

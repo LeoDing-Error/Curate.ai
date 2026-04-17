@@ -22,14 +22,22 @@ const EyeIcon = ({ open }) => (
 );
 
 export function LoginScreen() {
-  const { setAuthScreen, login } = useApp();
+  const { setAuthScreen, login, authError } = useApp();
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = () => {
-    const username = email.includes('@') ? email.split('@')[0] : (email || 'alex_brews');
-    login({ username, email, name: username });
+  const handleLogin = async () => {
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !password || isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await login({ email: normalizedEmail, password });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -59,7 +67,14 @@ export function LoginScreen() {
           <span className="forgot-link">Forgot password?</span>
         </div>
       </div>
-      <button className="btn-primary" onClick={handleLogin}>Log In</button>
+      {authError ? <p className="auth-error">{authError}</p> : null}
+      <button
+        className="btn-primary"
+        onClick={() => void handleLogin()}
+        disabled={isSubmitting || !email.trim() || !password}
+      >
+        {isSubmitting ? 'Logging In...' : 'Log In'}
+      </button>
       <p className="auth-switch">
         Don't have an account?{' '}
         <span className="auth-link" onClick={() => setAuthScreen('signup')}>Sign up</span>
@@ -69,17 +84,24 @@ export function LoginScreen() {
 }
 
 export function SignupScreen() {
-  const { setAuthScreen, login } = useApp();
+  const { setAuthScreen, signup, authError } = useApp();
   const [name, setName]         = useState('');
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSignup = () => {
-    const username = name.trim()
-      ? name.trim().toLowerCase().replace(/\s+/g, '_')
-      : (email.split('@')[0] || 'user');
-    login({ username, email, name: name.trim() || username });
+  const handleSignup = async () => {
+    const normalizedName = name.trim();
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !password || isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await signup({ name: normalizedName, email: normalizedEmail, password });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -110,7 +132,14 @@ export function SignupScreen() {
           </div>
         </div>
       </div>
-      <button className="btn-primary" onClick={handleSignup}>Create Account</button>
+      {authError ? <p className="auth-error">{authError}</p> : null}
+      <button
+        className="btn-primary"
+        onClick={() => void handleSignup()}
+        disabled={isSubmitting || !email.trim() || !password}
+      >
+        {isSubmitting ? 'Creating...' : 'Create Account'}
+      </button>
       <p className="auth-switch">
         Already have an account?{' '}
         <span className="auth-link" onClick={() => setAuthScreen('login')}>Log in</span>
