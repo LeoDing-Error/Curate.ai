@@ -6,8 +6,37 @@ import {
   INITIAL_REVIEWS,
   CURRENT_USER,
 } from '../data/demoData';
+import { isFirebaseEnabled, substituteIngredientInFirebase } from '../services/firebaseBackend';
 
 const AppContext = createContext(null);
+
+function normalizeText(value) {
+  return String(value || '').trim();
+}
+
+function normalizeComparableText(value) {
+  return normalizeText(value).toLowerCase();
+}
+
+function findRecipeIngredientKey(recipe, ingredientName) {
+  const lookupTarget = normalizeComparableText(ingredientName);
+  if (!lookupTarget) return null;
+
+  const directIngredientMatch = (recipe?.ingredients || [])
+    .map((ingredient) => normalizeText(ingredient?.name))
+    .find((name) => normalizeComparableText(name) === lookupTarget);
+
+  if (directIngredientMatch) return directIngredientMatch;
+
+  for (const step of recipe?.steps || []) {
+    const stepMatch = (step?.ingredients || [])
+      .map((ingredient) => normalizeText(ingredient?.name))
+      .find((name) => normalizeComparableText(name) === lookupTarget);
+    if (stepMatch) return stepMatch;
+  }
+
+  return null;
+}
 
 export function AppProvider({ children }) {
   // ── Auth ──────────────────────────────────────────────────────────────
@@ -54,6 +83,18 @@ export function AppProvider({ children }) {
     setActiveTab('home');
     setProfileTab('grid');
     setModalStack([]);
+  }, []);
+
+  const applySnapshot = useCallback((state) => {
+    if (!state) return;
+
+    if (state.user) setUser(state.user);
+    if (state.recipes) setRecipes(state.recipes);
+    if (state.feed) setFeed(state.feed);
+    if (state.myCafe) setMyCafe(state.myCafe);
+    if (state.reviews) setReviews(state.reviews);
+    if (state.userPosts) setUserPosts(state.userPosts);
+    if (state.userReviews) setUserReviews(state.userReviews);
   }, []);
 
   // ── Auth ──────────────────────────────────────────────────────────────
@@ -183,26 +224,56 @@ export function AppProvider({ children }) {
   }, []);
 
   const substituteIngredient = useCallback((recipeId, oldName, newName) => {
+    const targetRecipeId = normalizeText(recipeId);
+    const to = normalizeText(newName);
+    if (!targetRecipeId || !to) return;
+
     setRecipes((prev) =>
       prev.map((recipe) => {
-        if (recipe.id !== recipeId) return recipe;
+        if (recipe.id !== targetRecipeId) return recipe;
+
+        const ingredientKey = findRecipeIngredientKey(recipe, oldName);
+        if (!ingredientKey) return recipe;
+        const lookupTarget = normalizeComparableText(ingredientKey);
 
         return {
           ...recipe,
           ingredients: recipe.ingredients.map((ingredient) =>
-            ingredient.name === oldName ? { ...ingredient, name: newName } : ingredient
+            normalizeComparableText(ingredient?.name) === lookupTarget
+              ? { ...ingredient, name: to }
+              : ingredient
           ),
           steps: recipe.steps.map((step) => ({
             ...step,
             ingredients: step.ingredients.map((ingredient) =>
-              ingredient.name === oldName ? { ...ingredient, name: newName } : ingredient
+              normalizeComparableText(ingredient?.name) === lookupTarget
+                ? { ...ingredient, name: to }
+                : ingredient
             ),
           })),
-          missingItems: (recipe.missingItems || []).filter((item) => item !== oldName),
+          missingItems: (recipe.missingItems || []).filter(
+            (item) => normalizeComparableText(item) !== lookupTarget
+          ),
         };
       })
     );
-  }, []);
+
+    if (!isFirebaseEnabled) return;
+
+    void substituteIngredientInFirebase(targetRecipeId, oldName, to, {
+      username: user.username,
+      name: user.name,
+      email: user.email || null,
+    })
+      .then((payload) => {
+        if (payload?.state) {
+          applySnapshot(payload.state);
+        }
+      })
+      .catch((error) => {
+        console.warn('Failed to sync substitution with Firebase:', error.message);
+      });
+  }, [applySnapshot, user.email, user.name, user.username]);
 
   const getRecipeById = useCallback((id) => recipes.find((recipe) => recipe.id === id), [recipes]);
 
@@ -302,7 +373,7 @@ export function AppProvider({ children }) {
         removeCafeItem,
         addReview,
         // Diagnostics
-        isFirebaseEnabled: false,
+        isFirebaseEnabled,
       }}
     >
       {children}
