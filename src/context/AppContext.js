@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import {
   INITIAL_FEED,
   INITIAL_MY_CAFE,
@@ -11,9 +11,12 @@ import {
   addCommentInFirebase,
   addPostInFirebase,
   addReviewInFirebase,
-  bootstrapFromFirebase,
   isFirebaseEnabled,
+  loginWithEmailInFirebase,
+  logoutFromFirebase,
   removeCafeItemInFirebase,
+  restoreSessionFromFirebase,
+  signupWithEmailInFirebase,
   substituteIngredientInFirebase,
   toggleLikeInFirebase,
   toggleSaveRecipeInFirebase,
@@ -25,6 +28,8 @@ export function AppProvider({ children }) {
   // ── Auth ──────────────────────────────────────────────────────────────
   const [authScreen, setAuthScreen] = useState('login');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isAuthInitializing, setIsAuthInitializing] = useState(true);
+  const [authError, setAuthError] = useState('');
   const [user, setUser] = useState(CURRENT_USER);
 
   // ── Navigation ────────────────────────────────────────────────────────
@@ -52,6 +57,19 @@ export function AppProvider({ children }) {
 
   // ── Profile tab ───────────────────────────────────────────────────────
   const [profileTab, setProfileTab] = useState('grid');
+
+  const resetLocalState = useCallback(() => {
+    setUser(CURRENT_USER);
+    setRecipes(INITIAL_RECIPES);
+    setFeed(INITIAL_FEED);
+    setMyCafe(INITIAL_MY_CAFE);
+    setReviews(INITIAL_REVIEWS);
+    setUserPosts([]);
+    setUserReviews([]);
+    setActiveTab('home');
+    setProfileTab('grid');
+    setModalStack([]);
+  }, []);
 
   const applySnapshot = useCallback((state) => {
     if (!state) return;
@@ -91,33 +109,107 @@ export function AppProvider({ children }) {
   );
 
   // ── Auth ──────────────────────────────────────────────────────────────
-  const login = useCallback(
-    (userData) => {
-      const usernameFromEmail = userData?.email?.includes('@') ? userData.email.split('@')[0] : null;
-      const fallbackUsername =
-        (userData?.username || usernameFromEmail || user.username || 'alex_brews')
-          .trim()
-          .toLowerCase()
-          .replace(/\s+/g, '_');
+  const login = useCallback(async ({ email, password } = {}) => {
+    setAuthError('');
+    try {
+      const payload = await loginWithEmailInFirebase({ email, password });
+      if (!payload?.state) {
+        setAuthError('Failed to load your account.');
+        setIsLoggedIn(false);
+        return false;
+      }
 
-      const fallbackUser = {
-        ...user,
-        username: fallbackUsername,
-        name: userData?.name || fallbackUsername,
-        email: userData?.email || user.email,
-      };
+      applySnapshot(payload.state);
+      setIsLoggedIn(true);
+      setAuthScreen('login');
+      setActiveTab('home');
+      return true;
+    } catch (error) {
+      setAuthError(error.message || 'Unable to log in. Please check your credentials.');
+      setIsLoggedIn(false);
+      return false;
+    }
+  }, [applySnapshot]);
 
-      setUser(fallbackUser);
-      void (async () => {
-        const payload = await runRemoteSync(
-          () => bootstrapFromFirebase(currentUserPayload(fallbackUser)),
-          'Failed to sync login with Firebase'
-        );
-        setIsLoggedIn(Boolean(payload?.state));
-      })();
-    },
-    [currentUserPayload, runRemoteSync, user]
-  );
+  const signup = useCallback(async ({ name, email, password } = {}) => {
+    setAuthError('');
+    try {
+      const payload = await signupWithEmailInFirebase({ name, email, password });
+      if (!payload?.state) {
+        setAuthError('Failed to create your account.');
+        setIsLoggedIn(false);
+        return false;
+      }
+
+      try {
+        await logoutFromFirebase();
+      } catch (error) {
+        console.warn('Failed to finalize signup logout:', error.message);
+      }
+
+      resetLocalState();
+      setIsLoggedIn(false);
+      setAuthScreen('login');
+      setAuthError('Account created. Please log in.');
+      return true;
+    } catch (error) {
+      setAuthError(error.message || 'Unable to create account.');
+      setIsLoggedIn(false);
+      return false;
+    }
+  }, [resetLocalState]);
+
+  const logout = useCallback(async () => {
+    setAuthError('');
+    try {
+      await logoutFromFirebase();
+    } catch (error) {
+      console.warn('Failed to logout from Firebase:', error.message);
+    }
+
+    resetLocalState();
+    setIsLoggedIn(false);
+    setAuthScreen('login');
+  }, [resetLocalState]);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const restoreSession = async () => {
+      setIsAuthInitializing(true);
+      setAuthError('');
+
+      try {
+        const payload = await restoreSessionFromFirebase();
+        if (!isActive) return;
+
+        if (payload?.state) {
+          applySnapshot(payload.state);
+          setIsLoggedIn(true);
+        } else {
+          resetLocalState();
+          setIsLoggedIn(false);
+        }
+      } catch (error) {
+        if (!isActive) return;
+        resetLocalState();
+        setIsLoggedIn(false);
+        if (isFirebaseEnabled) {
+          setAuthError(error.message || 'Failed to restore your session.');
+        }
+      } finally {
+        if (isActive) {
+          setIsAuthInitializing(false);
+        }
+      }
+    };
+
+    void restoreSession();
+
+    return () => {
+      isActive = false;
+    };
+  }, [applySnapshot, resetLocalState]);
 
   // ── Feed actions ──────────────────────────────────────────────────────
   const toggleLike = useCallback(
@@ -332,7 +424,11 @@ export function AppProvider({ children }) {
         authScreen,
         setAuthScreen,
         isLoggedIn,
+        isAuthInitializing,
+        authError,
         login,
+        signup,
+        logout,
         // Navigation
         activeTab,
         setActiveTab,

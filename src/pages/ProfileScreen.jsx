@@ -41,7 +41,7 @@ const PersonIcon = () => (
 );
 
 export default function ProfileScreen() {
-  const { user, feed, userPosts, userReviews, recipes, profileTab, setProfileTab, pushModal } = useApp();
+  const { user, feed, userPosts, userReviews, recipes, profileTab, setProfileTab, pushModal, logout } = useApp();
 
   const isDemoUser = user.username === 'alex_brews';
   const followersCount = isDemoUser ? 1248 : 0;
@@ -89,6 +89,7 @@ export default function ProfileScreen() {
       </div>
 
       <button className="edit-profile-btn">Edit Profile</button>
+      <button className="logout-btn" onClick={() => void logout()}>Log Out</button>
       <p className="profile-bio">{user.bio}</p>
 
       <div className="profile-tabs">

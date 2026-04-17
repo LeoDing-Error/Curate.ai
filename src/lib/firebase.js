@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
@@ -11,8 +11,16 @@ const firebaseConfig = {
   appId: process.env.REACT_APP_FIREBASE_APP_ID,
 };
 
-export const hasFirebaseConfig = Object.values(firebaseConfig).every(Boolean);
+const REQUIRED_FIREBASE_KEYS = ['apiKey', 'authDomain', 'projectId'];
 
-export const firebaseApp = hasFirebaseConfig ? initializeApp(firebaseConfig) : null;
+const missingRequiredFirebaseKeys = REQUIRED_FIREBASE_KEYS.filter((key) => !firebaseConfig[key]);
+
+export const hasFirebaseConfig = missingRequiredFirebaseKeys.length === 0;
+
+export const firebaseApp = hasFirebaseConfig
+  ? getApps().length > 0
+    ? getApp()
+    : initializeApp(firebaseConfig)
+  : null;
 export const auth = firebaseApp ? getAuth(firebaseApp) : null;
 export const db = firebaseApp ? getFirestore(firebaseApp) : null;

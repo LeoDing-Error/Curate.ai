@@ -106,6 +106,13 @@
   cursor: pointer;
 }
 
+.auth-error {
+  margin: 0 0 10px;
+  color: #b9382d;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .btn-primary {
   background: var(--brown);
   color: var(--white);

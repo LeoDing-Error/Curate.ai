@@ -51,7 +51,20 @@ function ModalRenderer() {
 
 // ── Main app (inside provider) ──────────────────────────────────────────────────
 function AppInner() {
-  const { isLoggedIn, authScreen, activeTab } = useApp();
+  const { isLoggedIn, isAuthInitializing, authScreen, activeTab } = useApp();
+
+  if (isAuthInitializing) {
+    return (
+      <div className="phone-frame">
+        <div className="auth-screen">
+          <div className="auth-logo-block">
+            <h1 className="auth-logo">Curate.ai</h1>
+            <p className="auth-tagline">Restoring your session...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // ── Auth flow ────────────────────────────────────────────────────────────────
   if (!isLoggedIn) {
