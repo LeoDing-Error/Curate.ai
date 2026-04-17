@@ -1,79 +1,103 @@
-# Curate.ai — React App
+# Curate.ai — Firebase Backend
 
-A coffee recipe & social app prototype built to match the Figma design exactly.
+A coffee recipe and social app prototype with Firebase as the backend.
+
+## Stack
+
+- React (CRA)
+- Firebase Authentication (anonymous sign-in)
+- Firestore (cloud persistence for feed, recipes, reviews, and user data)
+- Firebase Hosting
 
 ## Project Structure
 
 ```
 src/
 ├── data/
-│   └── demoData.js          # All mock data (recipes, feed, my cafe, reviews, substitutes)
+│   └── demoData.js                 # Seed/default dataset
 ├── context/
-│   └── AppContext.js         # Global state management (all 4 task flows)
-├── styles/
-│   ├── global.css            # Figma design tokens + phone frame
-│   └── components.css        # Shared component styles
-├── components/
-│   └── BottomNav.jsx/.css    # Bottom navigation bar
+│   └── AppContext.js               # UI state + Firebase-backed actions
+├── lib/
+│   └── firebase.js                 # Firebase client initialization
+├── services/
+│   └── firebaseBackend.js          # Firestore transactions and bootstrap
 ├── pages/
-│   ├── AuthScreens.jsx/.css  # Login + Signup
-│   ├── HomeScreen.jsx/.css   # Feed with stories, likes, comments
-│   ├── RecipesScreen.jsx/.css# Browse + Saved list
-│   ├── MyCafeScreen.jsx/.css # Add/remove ingredients & equipment (Task 3)
-│   └── ProfileScreen.jsx/.css# Grid, Reviews, Saved tabs
 ├── modals/
-│   ├── CreateMenuModal.jsx/.css   # + menu sheet
-│   ├── CreatePostModal.jsx/.css   # 3-step post creation (Task 1)
-│   ├── RecipeDetailModal.jsx/.css # Recipe view + settings + missing items (Task 4)
-│   ├── SubstituteModal.jsx/.css   # Ingredient substitution (Task 4)
-│   ├── StartMakingModal.jsx/.css  # Step-by-step + review (Task 2)
-│   └── ReviewsModal.jsx/.css      # Reviews list + submit
-└── App.jsx                   # Root — wires everything together
+├── components/
+├── styles/
+└── App.jsx
+
+.env.example
+.firebaserc
+firebase.json
+firestore.rules
+firestore.indexes.json
 ```
 
-## Quick Start
+## Local Development
+
+1. Install dependencies:
 
 ```bash
 npm install
+```
+
+2. Create env file:
+
+```bash
+cp .env.example .env.local
+```
+
+3. Fill `.env.local` with your Firebase web app values.
+
+4. Run the app:
+
+```bash
 npm start
 ```
 
 Open [http://localhost:3000](http://localhost:3000)
 
-## The 4 Task Flows
+## Firebase Setup
 
-### Task 1 — Create a Post (Complex)
-1. Tap **+** (Create) in the bottom nav → select **Post**
-2. Choose a photo from the gallery (or upload your own)
-3. Tap **Next** → write a caption, optionally link a recipe
-4. Tap **Done** → preview → **Post** → appears live in Home Feed
+1. Login to Firebase CLI:
 
-### Task 2 — Follow a Recipe + Leave a Review (Complex)
-1. **Recipes** tab → tap any recipe card
-2. Tap **Start Making**
-3. Step through all steps using **Next Step →**
-4. After the final step, tap **✓ Finish**
-5. Rate & review → posts to Profile → Reviews tab
+```bash
+npx -y firebase-tools@latest login
+```
 
-### Task 3 — Add & Remove from My Cafe (Medium)
-1. **My Cafe** tab
-2. Tap **+** button → search for ingredient or equipment
-3. Select from suggestions or type a custom item → **Add**
-4. Tap **✕** next to any item to remove it
+2. Attach this repo to your Firebase project:
 
-### Task 4 — Substitute an Ingredient (Medium)
-1. **Recipes** tab → tap **Iced Oat Latte** (has missing items)
-2. See the missing item notification
-3. Tap the **↺** button next to "Oat Milk"
-4. Choose a substitute → **Use Selected** → ingredient updates live
+```bash
+npx -y firebase-tools@latest use --add <PROJECT_ID>
+```
 
-## Design Tokens (matching Figma)
+3. If needed, update `.firebaserc` default project id.
 
-All colours, radii, fonts, and spacing defined in `src/styles/global.css`:
+4. Create Firestore database.
 
-- **Font**: Playfair Display (headings) + DM Sans (body)
-- **Primary colour**: `#5C3A1E` (brown)
-- **Accent**: `#C17A3A`
-- **Background**: `#FAF7F2` (cream)
-- **Card**: `#F5EFE8`
-- **Border**: `#E0D5C8`
+5. Optional one-time migration from legacy production schema (`/recipes`) into this branch schema (`appState/main`):
+
+```bash
+npm run migrate
+```
+
+6. Deploy rules/indexes/hosting:
+
+```bash
+npm run deploy
+```
+
+## Auth behavior
+
+- If Anonymous Auth is enabled, the app uses Firebase anonymous users.
+- If Anonymous Auth is disabled, the app falls back to a persisted guest id (`guest_*`) and still writes to Firestore.
+
+## Firestore Data Shape
+
+- `appState/main`
+  - `recipes`, `feed`, `reviews`, `storyUsers`, `substitutes`, `allIngredients`, `allEquipment`, `demoGalleryImages`
+- `users/{uid}`
+  - `profile`, `myCafe`, `userPosts`, `userReviews`
+
+The app writes to Firestore directly; it does not use the previous local in-memory backend.
