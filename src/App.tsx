@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ChangeEvent,
   type Dispatch,
   type FormEvent,
   type ReactNode,
@@ -28,6 +29,7 @@ import {
   type EquipmentItem,
   type IngredientItem,
   type Recipe,
+  type UserProfileSettings,
   loadUserProfile,
   saveUserProfilePatch,
   signInGuest,
@@ -91,6 +93,7 @@ type RecipeReview = {
   author: string
   createdAt: number
   id: string
+  photos: string[]
   rating: number
   text: string
 }
@@ -106,6 +109,22 @@ type FeedPost = {
   user: string
 }
 
+type StoryItem = {
+  caption: string
+  createdAt: number
+  id: string
+  image: string
+  user: string
+}
+
+type CreatePostDraft = {
+  caption: string
+  image: string
+  recipeId: string
+  shareToStory: boolean
+  tagLocation: boolean
+}
+
 type PostComment = {
   author: string
   createdAt: number
@@ -119,13 +138,19 @@ type CurateContextValue = {
   addEquipment: () => void
   addIngredient: () => void
   addPostComment: (postId: string, text: string) => void
-  addRecipeReview: (recipeId: string, rating: number, text: string) => void
+  addRecipeReview: (recipeId: string, rating: number, text: string, photos?: string[]) => void
+  addStory: (image: string, caption: string) => void
+  createPostDraft: CreatePostDraft
   equipment: EquipmentItem[]
   feedPosts: FeedPost[]
   ingredients: IngredientItem[]
   newEquipment: string
   newIngredient: string
   postComments: Record<string, PostComment[]>
+  profileBio: string
+  profileDisplayName: string
+  profileSettings: UserProfileSettings
+  publishCreatePostDraft: () => string | null
   recipeAdvancedFilters: RecipeAdvancedFilters
   recipeCategory: CategoryFilter
   recipeReviews: Record<string, RecipeReview[]>
@@ -134,10 +159,15 @@ type CurateContextValue = {
   recipes: Recipe[]
   recipesLoading: boolean
   savedRecipeIds: Set<string>
+  stories: StoryItem[]
   setEquipment: Dispatch<SetStateAction<EquipmentItem[]>>
   setIngredients: Dispatch<SetStateAction<IngredientItem[]>>
   setNewEquipment: Dispatch<SetStateAction<string>>
   setNewIngredient: Dispatch<SetStateAction<string>>
+  setCreatePostDraft: Dispatch<SetStateAction<CreatePostDraft>>
+  setProfileBio: Dispatch<SetStateAction<string>>
+  setProfileDisplayName: Dispatch<SetStateAction<string>>
+  setProfileSettings: Dispatch<SetStateAction<UserProfileSettings>>
   setRecipeAdvancedFilters: Dispatch<SetStateAction<RecipeAdvancedFilters>>
   setRecipeCategory: Dispatch<SetStateAction<CategoryFilter>>
   setRecipeSearchQuery: Dispatch<SetStateAction<string>>
@@ -213,6 +243,7 @@ const DEFAULT_RECIPE_REVIEWS: Record<string, RecipeReview[]> = {
       author: 'jamie_sips',
       createdAt: Date.now() - 1000 * 60 * 60 * 5,
       id: 'review-iced-1',
+      photos: [],
       rating: 5,
       text: 'Creamy and quick. I swapped vanilla for maple and it still worked.',
     },
@@ -220,6 +251,7 @@ const DEFAULT_RECIPE_REVIEWS: Record<string, RecipeReview[]> = {
       author: 'caseybrews',
       createdAt: Date.now() - 1000 * 60 * 60 * 29,
       id: 'review-iced-2',
+      photos: [],
       rating: 4,
       text: 'Great afternoon drink, but I like it with less syrup.',
     },
@@ -277,6 +309,33 @@ const FEED_POSTS: FeedPost[] = [
     user: 'jamie_sips',
   },
 ]
+
+const CREATE_POST_GALLERY_IMAGES = [
+  homeFeedImages.postA,
+  homeFeedImages.postB,
+  browseImages[0],
+  browseImages[1],
+  browseImages[2],
+  browseImages[3],
+  browseImages[4],
+  browseImages[5],
+] as const
+
+const DEFAULT_STORIES: StoryItem[] = STORIES.map((name, index) => ({
+  caption: '',
+  createdAt: Date.now() - 1000 * 60 * 60 * (index + 1),
+  id: `story-${index + 1}`,
+  image: CREATE_POST_GALLERY_IMAGES[index % CREATE_POST_GALLERY_IMAGES.length],
+  user: name,
+}))
+
+const DEFAULT_CREATE_POST_DRAFT: CreatePostDraft = {
+  caption: '',
+  image: CREATE_POST_GALLERY_IMAGES[0],
+  recipeId: '',
+  shareToStory: false,
+  tagLocation: false,
+}
 
 const DEFAULT_POST_COMMENTS: Record<string, PostComment[]> = {
   'feed-a': [
@@ -350,6 +409,17 @@ function formatHandle(userId: string): string {
   if (userId === 'guest-user') return 'alex_brews'
   const short = userId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)
   return short ? `${short}_brews` : 'curate_user'
+}
+
+function initialsFromDisplayName(displayName: string): string {
+  const parts = displayName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+
+  if (parts.length === 0) return 'CU'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase()
 }
 
 function isInventoryMode(value: unknown): value is InventoryMode {
@@ -610,7 +680,7 @@ function BottomNav() {
 
 function HomePage() {
   const navigate = useNavigate()
-  const { feedPosts } = useCurate()
+  const { feedPosts, stories } = useCurate()
 
   return (
     <section className="screen-scroll">
@@ -622,10 +692,10 @@ function HomePage() {
       </header>
 
       <div className="stories-row">
-        {STORIES.map((name) => (
-          <div key={name} className="story-card">
-            <div className="story-avatar">{name[0]}</div>
-            <span>{name}</span>
+        {stories.map((story) => (
+          <div key={story.id} className="story-card">
+            <div className="story-avatar">{story.user[0].toUpperCase()}</div>
+            <span>{story.user}</span>
           </div>
         ))}
       </div>
@@ -1401,6 +1471,13 @@ function RecipeDetailPage() {
                   </header>
                   <p className="review-rating">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</p>
                   <p>{review.text}</p>
+                  {review.photos.length > 0 ? (
+                    <div className="review-card__photos">
+                      {review.photos.map((photo, index) => (
+                        <img key={`${review.id}-photo-${index}`} src={photo} alt="" loading="lazy" />
+                      ))}
+                    </div>
+                  ) : null}
                 </article>
               ))}
               {reviews.length > 3 && !showAllReviews ? (
@@ -1579,8 +1656,10 @@ function AddReviewPage() {
   const { recipeId } = useParams()
   const { addRecipeReview, recipes, recipesLoading } = useCurate()
   const [rating, setRating] = useState(0)
+  const [reviewPhotos, setReviewPhotos] = useState<string[]>([])
   const [text, setText] = useState('')
-  const [note, setNote] = useState('')
+  const addPhotosInputRef = useRef<HTMLInputElement | null>(null)
+  const replacePhotosInputRef = useRef<HTMLInputElement | null>(null)
 
   const recipeIndex = useMemo(() => recipes.findIndex((item) => item.id === recipeId), [recipeId, recipes])
   const recipe = recipeIndex >= 0 ? recipes[recipeIndex] : null
@@ -1591,6 +1670,27 @@ function AddReviewPage() {
 
   if (!recipe) {
     return <Navigate to="/recipes" replace />
+  }
+
+  const readImageFile = (file: File) =>
+    new Promise<string>((resolve) => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        resolve(typeof reader.result === 'string' ? reader.result : '')
+      }
+      reader.onerror = () => resolve('')
+      reader.readAsDataURL(file)
+    })
+
+  const onPhotoUpload = async (event: ChangeEvent<HTMLInputElement>, mode: 'append' | 'replace') => {
+    const files = Array.from(event.target.files ?? [])
+    event.target.value = ''
+    if (files.length === 0) return
+
+    const nextPhotos = (await Promise.all(files.map((file) => readImageFile(file)))).filter(Boolean)
+    if (nextPhotos.length === 0) return
+
+    setReviewPhotos((current) => (mode === 'replace' ? nextPhotos : [...current, ...nextPhotos]))
   }
 
   return (
@@ -1639,10 +1739,66 @@ function AddReviewPage() {
           </label>
         </section>
 
-        <button type="button" className="detail-footer__secondary" onClick={() => setNote('Photo upload is queued for the next parity pass.')}>
-          Add Photo
-        </button>
-        {note ? <p className="status-note">{note}</p> : null}
+        <section className="detail-section">
+          <h2>Add Photo</h2>
+          {reviewPhotos.length === 0 ? (
+            <div className="upload-placeholder review-photo-placeholder" role="presentation">
+              <CameraIcon />
+              <strong>Add a review photo</strong>
+              <small>Select from camera roll or capture now</small>
+            </div>
+          ) : (
+            <div className="review-photo-preview-list">
+              {reviewPhotos.map((photo, index) => (
+                <figure key={`${photo}-${index}`} className="review-photo-preview">
+                  <img src={photo} alt="" />
+                  <button
+                    type="button"
+                    className="review-photo-remove"
+                    aria-label={`Remove photo ${index + 1}`}
+                    onClick={() => setReviewPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))}
+                  >
+                    <CloseIcon />
+                  </button>
+                </figure>
+              ))}
+            </div>
+          )}
+
+          <div className="review-photo-actions">
+            <button type="button" className="detail-footer__secondary" onClick={() => addPhotosInputRef.current?.click()}>
+              <CameraIcon />
+              {reviewPhotos.length === 0 ? 'Add Photo' : 'Add More'}
+            </button>
+            {reviewPhotos.length > 0 ? (
+              <button type="button" className="detail-footer__secondary" onClick={() => replacePhotosInputRef.current?.click()}>
+                Replace
+              </button>
+            ) : null}
+          </div>
+          <input
+            ref={addPhotosInputRef}
+            type="file"
+            className="sr-only"
+            accept="image/*"
+            capture="environment"
+            multiple
+            onChange={(event) => {
+              void onPhotoUpload(event, 'append')
+            }}
+          />
+          <input
+            ref={replacePhotosInputRef}
+            type="file"
+            className="sr-only"
+            accept="image/*"
+            capture="environment"
+            multiple
+            onChange={(event) => {
+              void onPhotoUpload(event, 'replace')
+            }}
+          />
+        </section>
       </div>
 
       <div className="detail-footer">
@@ -1651,7 +1807,7 @@ function AddReviewPage() {
           className="detail-footer__primary"
           onClick={() => {
             if (!rating || !text.trim()) return
-            addRecipeReview(recipe.id, rating, text.trim())
+            addRecipeReview(recipe.id, rating, text.trim(), reviewPhotos)
             navigate(`/recipes/${recipe.id}`)
           }}
         >
@@ -1764,7 +1920,6 @@ function StartMakingPage() {
 function CreatePage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const [note, setNote] = useState('')
 
   const close = useCallback(() => {
     const from = (location.state as { from?: string } | null)?.from
@@ -1784,26 +1939,413 @@ function CreatePage() {
             <CloseIcon />
           </button>
         </header>
-        {note ? <p className="status-note">{note}</p> : null}
         <div className="create-grid">
           <button type="button" className="create-tile" onClick={() => navigate('/recipes')}>
             <RecipeIcon className="create-tile__icon" />
             <span>Recipe</span>
           </button>
-          <button type="button" className="create-tile" onClick={() => setNote('Post creation is still a placeholder screen.')}>
+          <button type="button" className="create-tile" onClick={() => navigate('/create/post/upload')}>
             <PostIcon className="create-tile__icon" />
             <span>Post</span>
           </button>
-          <button type="button" className="create-tile" onClick={() => setNote('Story creation is still a placeholder screen.')}>
+          <button type="button" className="create-tile" onClick={() => navigate('/create/story')}>
             <SparkIcon className="create-tile__icon" />
             <span>Story</span>
           </button>
-          <button type="button" className="create-tile" onClick={() => setNote('Review creation is still a placeholder screen.')}>
+          <button type="button" className="create-tile" onClick={() => navigate('/create/review')}>
             <StarIcon className="create-tile__icon" />
             <span>Review</span>
           </button>
         </div>
       </div>
+    </section>
+  )
+}
+
+function CreatePostUploadPage() {
+  const navigate = useNavigate()
+  const { createPostDraft, setCreatePostDraft } = useCurate()
+
+  const onImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : ''
+      if (!result) return
+      setCreatePostDraft((current) => ({
+        ...current,
+        image: result,
+      }))
+    }
+    reader.readAsDataURL(file)
+  }
+
+  return (
+    <section className="screen-scroll create-post-screen">
+      <header className="create-post-header">
+        <button type="button" className="icon-button" aria-label="Close post creator" onClick={() => navigate('/create')}>
+          <CloseIcon />
+        </button>
+        <h1 className="page-title">New Post</h1>
+        <button type="button" className="create-post-header__action" onClick={() => navigate('/create/post/details')}>
+          Next
+        </button>
+      </header>
+
+      <div className="create-post-upload-preview">
+        <img src={createPostDraft.image} alt="Post preview" />
+      </div>
+
+      <div className="create-post-edit-row">
+        <button type="button" className="icon-button icon-button--soft" aria-label="Crop image">
+          <CropIcon />
+        </button>
+        <button type="button" className="icon-button icon-button--soft" aria-label="Add filter">
+          <FilterIcon />
+        </button>
+        <button type="button" className="icon-button icon-button--soft" aria-label="Adjust image">
+          <AdjustIcon />
+        </button>
+      </div>
+
+      <div className="create-post-gallery">
+        {CREATE_POST_GALLERY_IMAGES.map((image) => (
+          <button
+            key={image}
+            type="button"
+            className={`create-post-thumb${createPostDraft.image === image ? ' is-active' : ''}`}
+            onClick={() =>
+              setCreatePostDraft((current) => ({
+                ...current,
+                image,
+              }))
+            }
+            aria-pressed={createPostDraft.image === image}
+          >
+            <img src={image} alt="" />
+          </button>
+        ))}
+        <label className="create-post-thumb create-post-thumb--camera" aria-label="Upload from camera">
+          <CameraIcon />
+          <input type="file" accept="image/*" capture="environment" onChange={onImageUpload} />
+        </label>
+      </div>
+    </section>
+  )
+}
+
+function CreatePostDetailsPage() {
+  const navigate = useNavigate()
+  const { createPostDraft, recipes, setCreatePostDraft } = useCurate()
+  const selectedRecipe = createPostDraft.recipeId ? recipes.find((recipe) => recipe.id === createPostDraft.recipeId) ?? null : null
+
+  return (
+    <section className="screen-scroll create-post-screen">
+      <header className="create-post-header">
+        <button type="button" className="icon-button" aria-label="Go back" onClick={() => navigate('/create/post/upload')}>
+          <ArrowLeftIcon />
+        </button>
+        <h1 className="page-title">New Post</h1>
+        <button type="button" className="create-post-header__action" onClick={() => navigate('/create/post/preview')}>
+          Done
+        </button>
+      </header>
+
+      <div className="create-post-details-form">
+        <div className="create-post-caption-row">
+          <img src={createPostDraft.image} alt="Selected post" />
+          <label className="create-post-caption-field">
+            <span className="sr-only">Caption</span>
+            <textarea
+              rows={4}
+              placeholder="Write a caption..."
+              value={createPostDraft.caption}
+              onChange={(event) =>
+                setCreatePostDraft((current) => ({
+                  ...current,
+                  caption: event.target.value,
+                }))
+              }
+            />
+          </label>
+        </div>
+
+        <label className="create-post-select-row">
+          <span>Recipe Used</span>
+          <select
+            value={createPostDraft.recipeId}
+            onChange={(event) =>
+              setCreatePostDraft((current) => ({
+                ...current,
+                recipeId: event.target.value,
+              }))
+            }
+          >
+            <option value="">None</option>
+            {recipes.map((recipe) => (
+              <option key={recipe.id} value={recipe.id}>
+                {recipe.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="create-post-toggle-row">
+          <span>Tag Location</span>
+          <input
+            type="checkbox"
+            checked={createPostDraft.tagLocation}
+            onChange={(event) =>
+              setCreatePostDraft((current) => ({
+                ...current,
+                tagLocation: event.target.checked,
+              }))
+            }
+          />
+        </label>
+
+        <label className="create-post-toggle-row">
+          <span>Share to Story</span>
+          <input
+            type="checkbox"
+            checked={createPostDraft.shareToStory}
+            onChange={(event) =>
+              setCreatePostDraft((current) => ({
+                ...current,
+                shareToStory: event.target.checked,
+              }))
+            }
+          />
+        </label>
+
+        <section className="create-post-preview-snippet">
+          <h2>Preview</h2>
+          <article className="feed-card">
+            <header className="feed-card__header">
+              <div className="mini-avatar">AB</div>
+              <span>alex_brews</span>
+            </header>
+            <img className="feed-card__image" src={createPostDraft.image} alt="Post draft preview" />
+            <div className="feed-card__actions">
+              <HeartIcon className="action-icon" />
+              <CommentIcon className="action-icon" />
+              <ShareIcon className="action-icon" />
+            </div>
+            <p className="feed-card__caption">
+              <strong>alex_brews</strong> {createPostDraft.caption || 'Your caption will appear here.'}
+            </p>
+            {selectedRecipe ? <button className="post-recipe-tag">{selectedRecipe.name}</button> : null}
+          </article>
+        </section>
+      </div>
+    </section>
+  )
+}
+
+function CreatePostPreviewPage() {
+  const navigate = useNavigate()
+  const { createPostDraft, publishCreatePostDraft, recipes } = useCurate()
+  const [note, setNote] = useState('')
+  const selectedRecipe = createPostDraft.recipeId ? recipes.find((recipe) => recipe.id === createPostDraft.recipeId) ?? null : null
+
+  return (
+    <section className="screen-scroll create-post-screen">
+      <header className="create-post-header create-post-header--center">
+        <button type="button" className="icon-button" aria-label="Go back" onClick={() => navigate('/create/post/details')}>
+          <ArrowLeftIcon />
+        </button>
+        <h1 className="page-title">Preview</h1>
+        <span className="create-post-header__spacer" />
+      </header>
+
+      <div className="create-post-preview-body">
+        <article className="feed-card">
+          <header className="feed-card__header">
+            <div className="mini-avatar">AB</div>
+            <span>alex_brews</span>
+          </header>
+          <img className="feed-card__image" src={createPostDraft.image} alt="Post preview" />
+          <div className="feed-card__actions">
+            <HeartIcon className="action-icon" />
+            <CommentIcon className="action-icon" />
+            <ShareIcon className="action-icon" />
+          </div>
+          <p className="feed-card__caption">
+            <strong>alex_brews</strong> {createPostDraft.caption || 'Fresh pour before class.'}
+          </p>
+          {selectedRecipe ? <button className="post-recipe-tag">{selectedRecipe.name}</button> : null}
+        </article>
+
+        <div className="create-post-meta-chips">
+          {createPostDraft.tagLocation ? <span>Location tagged</span> : null}
+          {createPostDraft.shareToStory ? <span>Will share to story</span> : null}
+        </div>
+
+        {note ? <p className="status-note">{note}</p> : null}
+      </div>
+
+      <div className="detail-footer create-post-preview-footer">
+        <button
+          type="button"
+          className="detail-footer__primary"
+          onClick={() => {
+            const postId = publishCreatePostDraft()
+            if (!postId) {
+              setNote('Add an image before posting.')
+              return
+            }
+            navigate(`/posts/${postId}`)
+          }}
+        >
+          Post
+        </button>
+      </div>
+
+      <button type="button" className="inline-link inline-link--block create-post-edit-link" onClick={() => navigate('/create/post/details')}>
+        Edit
+      </button>
+    </section>
+  )
+}
+
+function CreateStoryPage() {
+  const navigate = useNavigate()
+  const { addStory } = useCurate()
+  const [storyImage, setStoryImage] = useState<string>(CREATE_POST_GALLERY_IMAGES[0])
+  const [caption, setCaption] = useState('')
+
+  const onImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : ''
+      if (!result) return
+      setStoryImage(result)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  return (
+    <section className="screen-scroll create-post-screen">
+      <header className="create-post-header">
+        <button type="button" className="icon-button" aria-label="Close story creator" onClick={() => navigate('/create')}>
+          <CloseIcon />
+        </button>
+        <h1 className="page-title">New Story</h1>
+        <button
+          type="button"
+          className="create-post-header__action"
+          onClick={() => {
+            addStory(storyImage, caption)
+            navigate('/')
+          }}
+        >
+          Share
+        </button>
+      </header>
+
+      <div className="create-post-upload-preview create-story-preview">
+        <img src={storyImage} alt="Story preview" />
+      </div>
+
+      <div className="create-post-gallery">
+        {CREATE_POST_GALLERY_IMAGES.map((image) => (
+          <button
+            key={image}
+            type="button"
+            className={`create-post-thumb${storyImage === image ? ' is-active' : ''}`}
+            onClick={() => setStoryImage(image)}
+            aria-pressed={storyImage === image}
+          >
+            <img src={image} alt="" />
+          </button>
+        ))}
+        <label className="create-post-thumb create-post-thumb--camera" aria-label="Upload story image">
+          <CameraIcon />
+          <input type="file" accept="image/*" capture="environment" onChange={onImageUpload} />
+        </label>
+      </div>
+
+      <div className="create-post-details-form">
+        <label className="create-post-caption-field">
+          <span className="sr-only">Story caption</span>
+          <textarea
+            rows={3}
+            placeholder="Add a short story caption..."
+            value={caption}
+            onChange={(event) => setCaption(event.target.value)}
+          />
+        </label>
+      </div>
+    </section>
+  )
+}
+
+function CreateReviewEntryPage() {
+  const navigate = useNavigate()
+  const { recipes, recipesLoading } = useCurate()
+  const [query, setQuery] = useState('')
+
+  const filteredRecipes = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return recipes
+    return recipes.filter((recipe) => {
+      return (
+        recipe.name.toLowerCase().includes(q) ||
+        recipe.description.toLowerCase().includes(q) ||
+        recipe.type.toLowerCase().includes(q)
+      )
+    })
+  }, [query, recipes])
+
+  return (
+    <section className="screen-scroll create-post-screen">
+      <header className="create-post-header create-post-header--center">
+        <button type="button" className="icon-button" aria-label="Close review creator" onClick={() => navigate('/create')}>
+          <CloseIcon />
+        </button>
+        <h1 className="page-title">Choose Recipe</h1>
+        <span className="create-post-header__spacer" />
+      </header>
+
+      <div className="search-row">
+        <label className="search-field">
+          <SearchIcon className="search-field__icon" />
+          <input
+            aria-label="Search recipes for review"
+            placeholder="Search recipes..."
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+      </div>
+
+      {recipesLoading ? <p className="loading-state">Loading recipes…</p> : null}
+
+      <div className="create-review-list">
+        {filteredRecipes.map((recipe, index) => (
+          <button
+            key={recipe.id}
+            type="button"
+            className="recommendation-card create-review-card"
+            onClick={() => navigate(`/recipes/${recipe.id}/reviews/new`)}
+          >
+            <img src={recipeImage(recipe, index)} alt={recipe.name} />
+            <div>
+              <strong>{recipe.name}</strong>
+              <span>
+                {difficultyLabel(recipe.difficulty)} · {formatMinutes(recipe.minutes)}
+              </span>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {!recipesLoading && filteredRecipes.length === 0 ? (
+        <p className="empty-state">No recipes match that search.</p>
+      ) : null}
     </section>
   )
 }
@@ -2221,9 +2763,24 @@ function AddCustomInventoryItemPage() {
 }
 
 function ProfilePage() {
-  const { recipes, savedRecipeIds, userId } = useCurate()
+  const {
+    profileBio,
+    profileDisplayName,
+    profileSettings,
+    recipes,
+    savedRecipeIds,
+    setProfileBio,
+    setProfileDisplayName,
+    setProfileSettings,
+    userId,
+  } = useCurate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [note, setNote] = useState('')
+  const [editProfileOpen, setEditProfileOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [displayNameDraft, setDisplayNameDraft] = useState(profileDisplayName)
+  const [bioDraft, setBioDraft] = useState(profileBio)
+  const [settingsDraft, setSettingsDraft] = useState<UserProfileSettings>(profileSettings)
 
   const rawTab = searchParams.get('tab')
   const activeTab: ProfileTab =
@@ -2236,11 +2793,38 @@ function ProfilePage() {
     else setSearchParams({ tab }, { replace: true })
   }
 
+  const saveProfileEdits = () => {
+    const nextDisplayName = displayNameDraft.trim()
+    if (!nextDisplayName) {
+      setNote('Display name cannot be empty.')
+      return
+    }
+    setProfileDisplayName(nextDisplayName)
+    setProfileBio(bioDraft.trim().slice(0, 180))
+    setEditProfileOpen(false)
+    setNote('Profile updated.')
+  }
+
+  const saveSettings = () => {
+    setProfileSettings(settingsDraft)
+    setSettingsOpen(false)
+    setNote('Settings saved.')
+  }
+
   return (
     <section className="screen-scroll">
       <header className="page-header page-header--compact">
         <h1 className="profile-handle">{formatHandle(userId)}</h1>
-        <button type="button" className="icon-button" aria-label="Profile settings" onClick={() => setNote('Profile settings are still static.')}>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Profile settings"
+          onClick={() => {
+            setSettingsDraft(profileSettings)
+            setSettingsOpen(true)
+            setNote('')
+          }}
+        >
           <SettingsIcon />
         </button>
       </header>
@@ -2249,7 +2833,7 @@ function ProfilePage() {
 
       <section className="profile-top">
         <div className="profile-top__row">
-          <div className="profile-avatar">AB</div>
+          <div className="profile-avatar">{initialsFromDisplayName(profileDisplayName)}</div>
           <div className="profile-stats">
             <div>
               <strong>24</strong>
@@ -2265,10 +2849,20 @@ function ProfilePage() {
             </div>
           </div>
         </div>
-        <button type="button" className="outline-button" onClick={() => setNote('Profile editing is not wired yet.')}>
+        <button
+          type="button"
+          className="outline-button"
+          onClick={() => {
+            setDisplayNameDraft(profileDisplayName)
+            setBioDraft(profileBio)
+            setEditProfileOpen(true)
+            setNote('')
+          }}
+        >
           Edit Profile
         </button>
-        <p className="profile-bio">Coffee enthusiast &amp; home barista. Sharing my daily brews and recipes.</p>
+        <p className="profile-name">{profileDisplayName}</p>
+        <p className="profile-bio">{profileBio || 'Add a short bio to tell people what you brew.'}</p>
       </section>
 
       <div className="profile-tabs" role="tablist" aria-label="Profile tabs">
@@ -2314,6 +2908,112 @@ function ProfilePage() {
           </div>
         )
       ) : null}
+
+      {editProfileOpen ? (
+        <div className="sheet-layer" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title">
+          <button
+            type="button"
+            className="sheet-backdrop"
+            aria-label="Close edit profile"
+            onClick={() => setEditProfileOpen(false)}
+          />
+          <div className="bottom-sheet profile-sheet">
+            <div className="sheet-title-row">
+              <h2 id="edit-profile-title">Edit Profile</h2>
+              <button type="button" className="icon-button" aria-label="Close edit profile" onClick={() => setEditProfileOpen(false)}>
+                <CloseIcon />
+              </button>
+            </div>
+            <label className="sheet-field">
+              <span>Display name</span>
+              <input
+                placeholder="Display name"
+                value={displayNameDraft}
+                maxLength={40}
+                onChange={(event) => setDisplayNameDraft(event.target.value)}
+              />
+            </label>
+            <label className="sheet-field">
+              <span>Bio</span>
+              <textarea
+                className="profile-edit-textarea"
+                rows={4}
+                maxLength={180}
+                placeholder="Tell people what you brew..."
+                value={bioDraft}
+                onChange={(event) => setBioDraft(event.target.value)}
+              />
+            </label>
+            <p className="sheet-subtext">{bioDraft.length}/180 characters</p>
+            <div className="sheet-actions">
+              <button type="button" className="detail-footer__secondary" onClick={() => setEditProfileOpen(false)}>
+                Cancel
+              </button>
+              <button type="button" className="detail-footer__primary" onClick={saveProfileEdits}>
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {settingsOpen ? (
+        <div className="sheet-layer" role="dialog" aria-modal="true" aria-labelledby="profile-settings-title">
+          <button
+            type="button"
+            className="sheet-backdrop"
+            aria-label="Close profile settings"
+            onClick={() => setSettingsOpen(false)}
+          />
+          <div className="bottom-sheet profile-sheet">
+            <div className="sheet-title-row">
+              <h2 id="profile-settings-title">Profile Settings</h2>
+              <button type="button" className="icon-button" aria-label="Close profile settings" onClick={() => setSettingsOpen(false)}>
+                <CloseIcon />
+              </button>
+            </div>
+            <label className="create-post-toggle-row profile-settings-row">
+              <span>Private account</span>
+              <input
+                type="checkbox"
+                checked={settingsDraft.privateAccount}
+                onChange={(event) =>
+                  setSettingsDraft((current) => ({
+                    ...current,
+                    privateAccount: event.target.checked,
+                  }))
+                }
+              />
+            </label>
+            <label className="create-post-toggle-row profile-settings-row">
+              <span>Push notifications</span>
+              <input
+                type="checkbox"
+                checked={settingsDraft.pushNotifications}
+                onChange={(event) =>
+                  setSettingsDraft((current) => ({
+                    ...current,
+                    pushNotifications: event.target.checked,
+                  }))
+                }
+              />
+            </label>
+            <p className="sheet-subtext">
+              {settingsDraft.privateAccount
+                ? 'Only approved followers can view your posts.'
+                : 'Your profile is visible to everyone on Curate.'}
+            </p>
+            <div className="sheet-actions">
+              <button type="button" className="detail-footer__secondary" onClick={() => setSettingsOpen(false)}>
+                Cancel
+              </button>
+              <button type="button" className="detail-footer__primary" onClick={saveSettings}>
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }
@@ -2332,9 +3032,18 @@ export default function App() {
   const [recipeAdvancedFilters, setRecipeAdvancedFilters] = useState<RecipeAdvancedFilters>(DEFAULT_RECIPE_ADVANCED_FILTERS)
   const [recipeSettings, setRecipeSettings] = useState<RecipeSettings>(DEFAULT_RECIPE_SETTINGS)
   const [recipeReviews, setRecipeReviews] = useState<Record<string, RecipeReview[]>>(DEFAULT_RECIPE_REVIEWS)
+  const [feedPosts, setFeedPosts] = useState<FeedPost[]>(FEED_POSTS)
+  const [stories, setStories] = useState<StoryItem[]>(DEFAULT_STORIES)
+  const [createPostDraft, setCreatePostDraft] = useState<CreatePostDraft>(DEFAULT_CREATE_POST_DRAFT)
   const [postComments, setPostComments] = useState<Record<string, PostComment[]>>(DEFAULT_POST_COMMENTS)
   const [equipment, setEquipment] = useState<EquipmentItem[]>([])
   const [ingredients, setIngredients] = useState<IngredientItem[]>([])
+  const [profileDisplayName, setProfileDisplayName] = useState('Alex Brewster')
+  const [profileBio, setProfileBio] = useState('Coffee enthusiast & home barista. Sharing my daily brews and recipes.')
+  const [profileSettings, setProfileSettings] = useState<UserProfileSettings>({
+    privateAccount: false,
+    pushNotifications: true,
+  })
   const [newEquipment, setNewEquipment] = useState('')
   const [newIngredient, setNewIngredient] = useState('')
   const didHydrateProfile = useRef(false)
@@ -2360,6 +3069,9 @@ export default function App() {
       setEquipment(profile.equipment)
       setIngredients(profile.ingredients)
       setSavedRecipeIds(new Set(profile.savedRecipeIds))
+      setProfileDisplayName(profile.displayName)
+      setProfileBio(profile.bio)
+      setProfileSettings(profile.settings)
       didHydrateProfile.current = true
     }
 
@@ -2394,13 +3106,14 @@ export default function App() {
   }, [newIngredient])
 
   const addRecipeReview = useCallback(
-    (recipeId: string, rating: number, text: string) => {
+    (recipeId: string, rating: number, text: string, photos: string[] = []) => {
       setRecipeReviews((current) => {
         const next = [...(current[recipeId] ?? [])]
         next.unshift({
           author: formatHandle(userId),
           createdAt: Date.now(),
           id: crypto.randomUUID(),
+          photos: [...photos],
           rating,
           text,
         })
@@ -2436,6 +3149,68 @@ export default function App() {
     [userId],
   )
 
+  const addStory = useCallback(
+    (image: string, caption: string) => {
+      const nextStory: StoryItem = {
+        caption: caption.trim(),
+        createdAt: Date.now(),
+        id: `story-${crypto.randomUUID().slice(0, 8)}`,
+        image,
+        user: formatHandle(userId),
+      }
+
+      setStories((current) => {
+        const remaining = current.filter(
+          (item) => item.user.toLowerCase() !== nextStory.user.toLowerCase(),
+        )
+        return [nextStory, ...remaining]
+      })
+    },
+    [userId],
+  )
+
+  const publishCreatePostDraft = useCallback(() => {
+    const image = createPostDraft.image.trim()
+    if (!image) return null
+    const nextId = `feed-${crypto.randomUUID().slice(0, 8)}`
+    const caption = createPostDraft.caption.trim()
+    const selectedRecipe = recipes.find((recipe) => recipe.id === createPostDraft.recipeId) ?? null
+
+    const nextPost: FeedPost = {
+      caption: caption || 'Fresh pour before class.',
+      createdAt: Date.now(),
+      id: nextId,
+      image,
+      likes: 0,
+      recipeId: selectedRecipe?.id,
+      recipeTag: selectedRecipe?.name ?? 'House Favorite',
+      user: formatHandle(userId),
+    }
+
+    setFeedPosts((current) => [nextPost, ...current])
+    setPostComments((current) => ({
+      ...current,
+      [nextId]: [],
+    }))
+    if (createPostDraft.shareToStory) {
+      setStories((current) => {
+        const nextStory: StoryItem = {
+          caption: caption || 'Shared from my latest post.',
+          createdAt: Date.now(),
+          id: `story-${crypto.randomUUID().slice(0, 8)}`,
+          image,
+          user: formatHandle(userId),
+        }
+        const remaining = current.filter(
+          (item) => item.user.toLowerCase() !== nextStory.user.toLowerCase(),
+        )
+        return [nextStory, ...remaining]
+      })
+    }
+    setCreatePostDraft(DEFAULT_CREATE_POST_DRAFT)
+    return nextId
+  }, [createPostDraft, recipes, userId])
+
   useEffect(() => {
     if (!didHydrateProfile.current) return
     const timeoutId = window.setTimeout(() => {
@@ -2444,18 +3219,36 @@ export default function App() {
     return () => window.clearTimeout(timeoutId)
   }, [equipment, ingredients, userId])
 
+  useEffect(() => {
+    if (!didHydrateProfile.current) return
+    const timeoutId = window.setTimeout(() => {
+      void saveUserProfilePatch(userId, {
+        bio: profileBio,
+        displayName: profileDisplayName,
+        settings: profileSettings,
+      })
+    }, 300)
+    return () => window.clearTimeout(timeoutId)
+  }, [profileBio, profileDisplayName, profileSettings, userId])
+
   const contextValue = useMemo<CurateContextValue>(
     () => ({
       addEquipment,
       addIngredient,
       addPostComment,
       addRecipeReview,
+      addStory,
+      createPostDraft,
       equipment,
-      feedPosts: FEED_POSTS,
+      feedPosts,
       ingredients,
       newEquipment,
       newIngredient,
       postComments,
+      profileBio,
+      profileDisplayName,
+      profileSettings,
+      publishCreatePostDraft,
       recipeAdvancedFilters,
       recipeCategory,
       recipeReviews,
@@ -2464,10 +3257,15 @@ export default function App() {
       recipes,
       recipesLoading,
       savedRecipeIds,
+      stories,
       setEquipment,
       setIngredients,
       setNewEquipment,
       setNewIngredient,
+      setCreatePostDraft,
+      setProfileBio,
+      setProfileDisplayName,
+      setProfileSettings,
       setRecipeAdvancedFilters,
       setRecipeCategory,
       setRecipeSearchQuery,
@@ -2480,11 +3278,19 @@ export default function App() {
       addIngredient,
       addPostComment,
       addRecipeReview,
+      addStory,
+      createPostDraft,
       equipment,
+      feedPosts,
       ingredients,
       newEquipment,
       newIngredient,
       postComments,
+      profileBio,
+      profileDisplayName,
+      profileSettings,
+      publishCreatePostDraft,
+      setCreatePostDraft,
       recipeAdvancedFilters,
       recipeCategory,
       recipeReviews,
@@ -2493,6 +3299,10 @@ export default function App() {
       recipes,
       recipesLoading,
       savedRecipeIds,
+      stories,
+      setProfileBio,
+      setProfileDisplayName,
+      setProfileSettings,
       setRecipeAdvancedFilters,
       setRecipeCategory,
       setRecipeSearchQuery,
@@ -2514,6 +3324,11 @@ export default function App() {
 
         <Route element={<FullscreenShell />}>
           <Route path="create" element={<CreatePage />} />
+          <Route path="create/story" element={<CreateStoryPage />} />
+          <Route path="create/review" element={<CreateReviewEntryPage />} />
+          <Route path="create/post/upload" element={<CreatePostUploadPage />} />
+          <Route path="create/post/details" element={<CreatePostDetailsPage />} />
+          <Route path="create/post/preview" element={<CreatePostPreviewPage />} />
           <Route path="my-cafe/add/:mode" element={<AddInventoryPage />} />
           <Route path="my-cafe/add/custom" element={<AddCustomInventoryItemPage />} />
           <Route path="posts/:postId" element={<PostDetailPage />} />
@@ -2605,6 +3420,37 @@ function FilterIcon(props: SVGProps<SVGSVGElement>) {
       <path d="M4.5 6.5h15" />
       <path d="M7.5 12h9" />
       <path d="M10.5 17.5h3" />
+    </svg>
+  )
+}
+
+function CropIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...iconDefaults(props)}>
+      <path d="M7.5 5.5v11a2 2 0 0 0 2 2h9" />
+      <path d="M5.5 7.5h11a2 2 0 0 1 2 2v9" />
+      <path d="M5.5 5.5h.01" />
+    </svg>
+  )
+}
+
+function AdjustIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...iconDefaults(props)}>
+      <path d="M4.5 8h15" />
+      <path d="M4.5 16h15" />
+      <circle cx="9" cy="8" r="1.75" />
+      <circle cx="15" cy="16" r="1.75" />
+    </svg>
+  )
+}
+
+function CameraIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...iconDefaults(props)}>
+      <rect x="4.5" y="7" width="15" height="11.5" rx="2" />
+      <path d="M8.5 7 10 5.5h4L15.5 7" />
+      <circle cx="12" cy="12.75" r="3" />
     </svg>
   )
 }

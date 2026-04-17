@@ -37,10 +37,18 @@ export type Recipe = {
 export type EquipmentItem = { id: string; name: string }
 export type IngredientItem = { id: string; name: string }
 
+export type UserProfileSettings = {
+  privateAccount: boolean
+  pushNotifications: boolean
+}
+
 export type UserProfile = {
   equipment: EquipmentItem[]
   ingredients: IngredientItem[]
   savedRecipeIds: string[]
+  displayName: string
+  bio: string
+  settings: UserProfileSettings
 }
 
 export const defaultRecipes: Recipe[] = [
@@ -206,6 +214,26 @@ function isRecipeIngredients(v: unknown): v is RecipeIngredient[] {
   )
 }
 
+function isUserProfileSettings(v: unknown): v is UserProfileSettings {
+  if (!v || typeof v !== 'object') return false
+  const value = v as Record<string, unknown>
+  return typeof value.privateAccount === 'boolean' && typeof value.pushNotifications === 'boolean'
+}
+
+function defaultUserProfile(): UserProfile {
+  return {
+    equipment: [],
+    ingredients: [],
+    savedRecipeIds: [],
+    displayName: 'Alex Brewster',
+    bio: 'Coffee enthusiast & home barista. Sharing my daily brews and recipes.',
+    settings: {
+      privateAccount: false,
+      pushNotifications: true,
+    },
+  }
+}
+
 export function recipeFromFirestoreDoc(snapshot: QueryDocumentSnapshot): Recipe | null {
   const data = snapshot.data() as DocumentData
   const id = snapshot.id
@@ -295,14 +323,31 @@ export async function loadUserProfile(userId: string): Promise<UserProfile> {
   if (shouldUseLocalPersistenceForUser(userId)) return getProfileFromLocalStorage()
 
   try {
+    const fallback = defaultUserProfile()
     const ref = doc(db!, 'users', userId)
     const snapshot = await getDoc(ref)
-    if (!snapshot.exists()) return { equipment: [], ingredients: [], savedRecipeIds: [] }
+    if (!snapshot.exists()) return fallback
     const data = snapshot.data() as DocumentData
+    const settings = isUserProfileSettings(data.settings)
+      ? data.settings
+      : {
+          privateAccount:
+            typeof data.privateAccount === 'boolean' ? data.privateAccount : fallback.settings.privateAccount,
+          pushNotifications:
+            typeof data.pushNotifications === 'boolean'
+              ? data.pushNotifications
+              : fallback.settings.pushNotifications,
+        }
     return {
       equipment: isNamedItemArray(data.equipment) ? data.equipment : [],
       ingredients: isNamedItemArray(data.ingredients) ? data.ingredients : [],
       savedRecipeIds: isStringArray(data.savedRecipeIds) ? data.savedRecipeIds : [],
+      displayName:
+        typeof data.displayName === 'string' && data.displayName.trim()
+          ? data.displayName.trim()
+          : fallback.displayName,
+      bio: typeof data.bio === 'string' ? data.bio : fallback.bio,
+      settings: { ...settings },
     }
   } catch {
     return getProfileFromLocalStorage()
@@ -311,7 +356,7 @@ export async function loadUserProfile(userId: string): Promise<UserProfile> {
 
 export async function saveUserProfilePatch(
   userId: string,
-  profilePatch: Partial<Pick<UserProfile, 'equipment' | 'ingredients' | 'savedRecipeIds'>>,
+  profilePatch: Partial<Pick<UserProfile, 'equipment' | 'ingredients' | 'savedRecipeIds' | 'displayName' | 'bio' | 'settings'>>,
 ): Promise<void> {
   if (shouldUseLocalPersistenceForUser(userId)) {
     const current = getProfileFromLocalStorage()
@@ -348,16 +393,31 @@ export async function signInGuest(): Promise<string> {
 
 function getProfileFromLocalStorage(): UserProfile {
   const raw = localStorage.getItem(LOCAL_USER_PROFILE_KEY)
-  if (!raw) return { equipment: [], ingredients: [], savedRecipeIds: [] }
+  if (!raw) return defaultUserProfile()
   try {
+    const fallback = defaultUserProfile()
     const parsed = JSON.parse(raw) as unknown
-    if (!parsed || typeof parsed !== 'object') return { equipment: [], ingredients: [], savedRecipeIds: [] }
+    if (!parsed || typeof parsed !== 'object') return fallback
+    const data = parsed as DocumentData
+    const settings = isUserProfileSettings(data.settings)
+      ? data.settings
+      : {
+          privateAccount:
+            typeof data.privateAccount === 'boolean' ? data.privateAccount : fallback.settings.privateAccount,
+          pushNotifications:
+            typeof data.pushNotifications === 'boolean'
+              ? data.pushNotifications
+              : fallback.settings.pushNotifications,
+        }
     return {
-      equipment: isNamedItemArray((parsed as DocumentData).equipment) ? (parsed as DocumentData).equipment : [],
-      ingredients: isNamedItemArray((parsed as DocumentData).ingredients) ? (parsed as DocumentData).ingredients : [],
-      savedRecipeIds: isStringArray((parsed as DocumentData).savedRecipeIds) ? (parsed as DocumentData).savedRecipeIds : [],
+      equipment: isNamedItemArray(data.equipment) ? data.equipment : [],
+      ingredients: isNamedItemArray(data.ingredients) ? data.ingredients : [],
+      savedRecipeIds: isStringArray(data.savedRecipeIds) ? data.savedRecipeIds : [],
+      displayName: typeof data.displayName === 'string' && data.displayName.trim() ? data.displayName.trim() : fallback.displayName,
+      bio: typeof data.bio === 'string' ? data.bio : fallback.bio,
+      settings: { ...settings },
     }
   } catch {
-    return { equipment: [], ingredients: [], savedRecipeIds: [] }
+    return defaultUserProfile()
   }
 }
