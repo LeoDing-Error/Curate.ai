@@ -54,9 +54,6 @@ export default function ProfileScreen() {
 
   const openRecipe = (r) => pushModal({ type: 'recipeDetail', data: r });
 
-  // ← NEW: open post detail when clicking grid item
-  const openPost = (post) => pushModal({ type: 'postDetail', data: post });
-
   const TABS = [
     { id: 'grid',    Icon: GridIcon },
     { id: 'reviews', Icon: StarIcon },
@@ -102,16 +99,10 @@ export default function ProfileScreen() {
         ))}
       </div>
 
-      {/* Grid tab — posts are now clickable */}
       {profileTab === 'grid' && (
         <div className="profile-grid">
           {myPosts.map(p => (
-            <div
-              key={p.id}
-              className="profile-grid-item"
-              onClick={() => openPost(p)}        // ← FIXED
-              style={{ cursor: 'pointer' }}
-            >
+            <div key={p.id} className="profile-grid-item">
               <img src={p.image} alt=""
                 onError={e => { e.target.src = 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=200&q=80'; }} />
             </div>

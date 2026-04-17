@@ -63,6 +63,14 @@ function isStringArray(value) {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 }
 
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function normalizeComparableText(value) {
+  return normalizeText(value).toLowerCase();
+}
+
 function normalizeRecipeSubstitutions(value) {
   if (!isObject(value)) return {};
 
@@ -221,21 +229,31 @@ function applyRecipeSubstitutions(recipe, substitutionsByIngredient) {
     return recipe;
   }
 
-  const nextIngredients = (recipe.ingredients || []).map((ingredient) => {
-    const replacement = ingredientSubstitutions[ingredient.name];
+  const substitutionLookup = new Map();
+  substitutionEntries.forEach(([from, to]) => {
+    const key = normalizeComparableText(from);
+    if (key) substitutionLookup.set(key, to);
+  });
+
+  if (substitutionLookup.size === 0) {
+    return recipe;
+  }
+
+  const nextIngredients = asArray(recipe.ingredients).map((ingredient) => {
+    const replacement = substitutionLookup.get(normalizeComparableText(ingredient?.name));
     return replacement ? { ...ingredient, name: replacement } : ingredient;
   });
 
-  const nextSteps = (recipe.steps || []).map((step) => ({
+  const nextSteps = asArray(recipe.steps).map((step) => ({
     ...step,
-    ingredients: (step.ingredients || []).map((ingredient) => {
-      const replacement = ingredientSubstitutions[ingredient.name];
+    ingredients: asArray(step?.ingredients).map((ingredient) => {
+      const replacement = substitutionLookup.get(normalizeComparableText(ingredient?.name));
       return replacement ? { ...ingredient, name: replacement } : ingredient;
     }),
   }));
 
-  const nextMissingItems = (recipe.missingItems || []).filter(
-    (item) => !Object.prototype.hasOwnProperty.call(ingredientSubstitutions, item)
+  const nextMissingItems = asArray(recipe.missingItems).filter(
+    (item) => !substitutionLookup.has(normalizeComparableText(item))
   );
 
   return {
@@ -272,10 +290,18 @@ function combineState(appState, userState) {
     user: userState.profile,
     recipes,
     feed,
-    myCafe: userState.myCafe,
+    myCafe: {
+      ingredients: asArray(userState.myCafe?.ingredients),
+      equipment: asArray(userState.myCafe?.equipment),
+    },
     reviews: appState.reviews,
-    userPosts: userState.userPosts,
-    userReviews: userState.userReviews,
+    userPosts: asArray(userState.userPosts).map((post) => ({
+      ...post,
+      likes: Math.max(0, Number(post?.likes || 0)),
+      liked: likedPostIds.has(post?.id),
+      comments: asArray(post?.comments),
+    })),
+    userReviews: asArray(userState.userReviews),
     storyUsers: appState.storyUsers,
     substitutes: appState.substitutes,
     allIngredients: appState.allIngredients,
@@ -298,6 +324,54 @@ function randomBase36(length) {
     output += Math.random().toString(36).slice(2);
   }
   return output.slice(0, length);
+}
+
+function createPostId() {
+  return `fp_${Date.now().toString(36)}${randomBase36(6)}`;
+}
+
+function syncUserPostsWithFeedUpdate(userPosts, nextFeed, postId) {
+  const posts = asArray(userPosts);
+  if (posts.length === 0) return posts;
+
+  const updatedPost = nextFeed.find((post) => post.id === postId);
+  if (!updatedPost) return posts;
+
+  return posts.map((post) => (post.id === postId ? { ...post, ...updatedPost } : post));
+}
+
+function findRecipeIngredientKey(recipe, ingredientName) {
+  const lookupTarget = normalizeComparableText(ingredientName);
+  if (!lookupTarget) return null;
+
+  const directIngredientMatch = asArray(recipe?.ingredients)
+    .map((ingredient) => normalizeText(ingredient?.name))
+    .find((name) => normalizeComparableText(name) === lookupTarget);
+
+  if (directIngredientMatch) return directIngredientMatch;
+
+  for (const step of asArray(recipe?.steps)) {
+    const stepMatch = asArray(step?.ingredients)
+      .map((ingredient) => normalizeText(ingredient?.name))
+      .find((name) => normalizeComparableText(name) === lookupTarget);
+    if (stepMatch) return stepMatch;
+  }
+
+  return null;
+}
+
+function findSubstitutionKey(substitutions, ingredientName) {
+  const direct = normalizeText(ingredientName);
+  if (Object.prototype.hasOwnProperty.call(substitutions, direct)) return direct;
+
+  const lookupTarget = normalizeComparableText(ingredientName);
+  if (!lookupTarget) return direct;
+
+  const matched = Object.keys(substitutions).find(
+    (existing) => normalizeComparableText(existing) === lookupTarget
+  );
+
+  return matched || direct;
 }
 
 function isValidGuestUid(value) {
@@ -431,6 +505,7 @@ async function mutateState(userData, mutator) {
       appRef,
       {
         ...nextAppState,
+        createdAt: appSnapshot.exists() ? appSnapshot.data()?.createdAt ?? serverTimestamp() : serverTimestamp(),
         updatedAt: serverTimestamp(),
       },
       { merge: true }
@@ -440,6 +515,7 @@ async function mutateState(userData, mutator) {
       userRef,
       {
         ...nextUserState,
+        createdAt: userSnapshot.exists() ? userSnapshot.data()?.createdAt ?? serverTimestamp() : serverTimestamp(),
         updatedAt: serverTimestamp(),
       },
       { merge: true }
@@ -517,42 +593,49 @@ export async function logoutFromFirebase() {
 }
 
 export async function toggleLikeInFirebase(postId, userData = {}) {
+  const targetPostId = normalizeText(postId);
+  if (!targetPostId) return null;
+
   return mutateState(userData, ({ appState, userState }) => {
-    const exists = appState.feed.some((post) => post.id === postId);
+    const exists = appState.feed.some((post) => post.id === targetPostId);
     if (!exists) return { appState, userState };
 
     const likedPostIds = Array.from(new Set(Array.isArray(userState.likedPostIds) ? userState.likedPostIds : []));
-    const alreadyLiked = likedPostIds.includes(postId);
+    const alreadyLiked = likedPostIds.includes(targetPostId);
     const nextLikedPostIds = alreadyLiked
-      ? likedPostIds.filter((id) => id !== postId)
-      : [...likedPostIds, postId];
+      ? likedPostIds.filter((id) => id !== targetPostId)
+      : [...likedPostIds, targetPostId];
+
+    const nextFeed = appState.feed.map((post) => {
+      if (post.id !== targetPostId) return post;
+      const likes = Math.max(0, Number(post.likes || 0) + (alreadyLiked ? -1 : 1));
+      return {
+        ...post,
+        likes,
+      };
+    });
 
     return {
       appState: {
         ...appState,
-        feed: appState.feed.map((post) => {
-          if (post.id !== postId) return post;
-          const likes = Math.max(0, Number(post.likes || 0) + (alreadyLiked ? -1 : 1));
-          return {
-            ...post,
-            likes,
-          };
-        }),
+        feed: nextFeed,
       },
       userState: {
         ...userState,
         likedPostIds: nextLikedPostIds,
+        userPosts: syncUserPostsWithFeedUpdate(userState.userPosts, nextFeed, targetPostId),
       },
     };
   });
 }
 
 export async function addCommentInFirebase(postId, text, userData = {}) {
+  const targetPostId = normalizeText(postId);
   const content = normalizeText(text);
-  if (!content) return null;
+  if (!targetPostId || !content) return null;
 
   return mutateState(userData, ({ appState, userState }) => {
-    const exists = appState.feed.some((post) => post.id === postId);
+    const exists = appState.feed.some((post) => post.id === targetPostId);
     if (!exists) return { appState, userState };
 
     const comment = {
@@ -562,19 +645,24 @@ export async function addCommentInFirebase(postId, text, userData = {}) {
       time: 'Just now',
     };
 
+    const nextFeed = appState.feed.map((post) =>
+      post.id === targetPostId
+        ? {
+            ...post,
+            comments: [...asArray(post.comments), comment],
+          }
+        : post
+    );
+
     return {
       appState: {
         ...appState,
-        feed: appState.feed.map((post) =>
-          post.id === postId
-            ? {
-                ...post,
-                comments: [...(post.comments || []), comment],
-              }
-            : post
-        ),
+        feed: nextFeed,
       },
-      userState,
+      userState: {
+        ...userState,
+        userPosts: syncUserPostsWithFeedUpdate(userState.userPosts, nextFeed, targetPostId),
+      },
     };
   });
 }
@@ -585,7 +673,7 @@ export async function addPostInFirebase(postData, userData = {}) {
 
   return mutateState(userData, ({ appState, userState, uid }) => {
     const post = {
-      id: `fp_${Date.now()}`,
+      id: createPostId(),
       userId: uid,
       username: userState.profile.username,
       likes: 0,
@@ -594,8 +682,8 @@ export async function addPostInFirebase(postData, userData = {}) {
       comments: [],
       image,
       caption: normalizeText(postData?.caption),
-      recipeTag: postData?.recipeTag || null,
-      recipeId: postData?.recipeId || null,
+      recipeTag: normalizeText(postData?.recipeTag) || null,
+      recipeId: normalizeText(postData?.recipeId) || null,
     };
 
     return {
@@ -609,42 +697,56 @@ export async function addPostInFirebase(postData, userData = {}) {
           ...userState.profile,
           postsCount: Number(userState.profile.postsCount || 0) + 1,
         },
-        userPosts: [post, ...userState.userPosts],
+        userPosts: [post, ...asArray(userState.userPosts)],
       },
     };
   });
 }
 
 export async function toggleSaveRecipeInFirebase(recipeId, userData = {}) {
+  const targetRecipeId = normalizeText(recipeId);
+  if (!targetRecipeId) return null;
+
   const normalizeSavedIds = (list) => Array.from(new Set(Array.isArray(list) ? list : []));
 
   return mutateState(userData, ({ appState, userState }) => {
+    const exists = appState.recipes.some((recipe) => recipe.id === targetRecipeId);
+    if (!exists) return { appState, userState };
+
     const currentSavedIds = normalizeSavedIds(userState.savedRecipeIds);
 
     return {
       appState,
       userState: {
         ...userState,
-        savedRecipeIds: currentSavedIds.includes(recipeId)
-          ? currentSavedIds.filter((id) => id !== recipeId)
-          : [...currentSavedIds, recipeId],
+        savedRecipeIds: currentSavedIds.includes(targetRecipeId)
+          ? currentSavedIds.filter((id) => id !== targetRecipeId)
+          : [...currentSavedIds, targetRecipeId],
       },
     };
   });
 }
 
 export async function substituteIngredientInFirebase(recipeId, oldName, newName, userData = {}) {
+  const targetRecipeId = normalizeText(recipeId);
   const from = normalizeText(oldName);
   const to = normalizeText(newName);
 
-  if (!from || !to) return null;
+  if (!targetRecipeId || !from || !to) return null;
+  if (normalizeComparableText(from) === normalizeComparableText(to)) return null;
 
   return mutateState(userData, ({ appState, userState }) => {
-    const exists = appState.recipes.some((recipe) => recipe.id === recipeId);
-    if (!exists) return { appState, userState };
+    const recipe = appState.recipes.find((entry) => entry.id === targetRecipeId);
+    if (!recipe) return { appState, userState };
+
+    const recipeIngredientKey = findRecipeIngredientKey(recipe, from);
+    if (!recipeIngredientKey) return { appState, userState };
 
     const currentSubstitutions = normalizeRecipeSubstitutions(userState.recipeSubstitutions);
-    const recipeSubstitutions = isObject(currentSubstitutions[recipeId]) ? currentSubstitutions[recipeId] : {};
+    const recipeSubstitutions = isObject(currentSubstitutions[targetRecipeId])
+      ? currentSubstitutions[targetRecipeId]
+      : {};
+    const substitutionKey = findSubstitutionKey(recipeSubstitutions, recipeIngredientKey);
 
     return {
       appState,
@@ -652,9 +754,9 @@ export async function substituteIngredientInFirebase(recipeId, oldName, newName,
         ...userState,
         recipeSubstitutions: {
           ...currentSubstitutions,
-          [recipeId]: {
+          [targetRecipeId]: {
             ...recipeSubstitutions,
-            [from]: to,
+            [substitutionKey]: to,
           },
         },
       },
@@ -668,40 +770,52 @@ export async function addCafeItemInFirebase(section, item, userData = {}) {
 
   if (section !== 'ingredients' && section !== 'equipment') return null;
 
-  return mutateState(userData, ({ appState, userState }) => ({
-    appState,
-    userState: {
-      ...userState,
-      myCafe: {
-        ...userState.myCafe,
-        [section]: userState.myCafe[section].includes(name)
-          ? userState.myCafe[section]
-          : [...userState.myCafe[section], name],
+  return mutateState(userData, ({ appState, userState }) => {
+    const currentItems = asArray(userState.myCafe?.[section]);
+    return {
+      appState,
+      userState: {
+        ...userState,
+        myCafe: {
+          ...userState.myCafe,
+          [section]: currentItems.includes(name) ? currentItems : [...currentItems, name],
+        },
       },
-    },
-  }));
+    };
+  });
 }
 
 export async function removeCafeItemInFirebase(section, item, userData = {}) {
+  const name = normalizeText(item);
   if (section !== 'ingredients' && section !== 'equipment') return null;
+  if (!name) return null;
 
-  return mutateState(userData, ({ appState, userState }) => ({
-    appState,
-    userState: {
-      ...userState,
-      myCafe: {
-        ...userState.myCafe,
-        [section]: userState.myCafe[section].filter((entry) => entry !== item),
+  return mutateState(userData, ({ appState, userState }) => {
+    const target = normalizeComparableText(name);
+    const currentItems = asArray(userState.myCafe?.[section]);
+
+    return {
+      appState,
+      userState: {
+        ...userState,
+        myCafe: {
+          ...userState.myCafe,
+          [section]: currentItems.filter((entry) => normalizeComparableText(entry) !== target),
+        },
       },
-    },
-  }));
+    };
+  });
 }
 
 export async function addReviewInFirebase(recipeId, ratingValue, text, userData = {}) {
+  const targetRecipeId = normalizeText(recipeId);
   const rating = Number(ratingValue);
-  if (!Number.isFinite(rating) || rating < 1 || rating > 5) return null;
+  if (!targetRecipeId || !Number.isFinite(rating) || rating < 1 || rating > 5) return null;
 
   return mutateState(userData, ({ appState, userState }) => {
+    const recipeExists = appState.recipes.some((recipe) => recipe.id === targetRecipeId);
+    if (!recipeExists) return { appState, userState };
+
     const review = {
       username: userState.profile.username,
       rating,
@@ -710,19 +824,21 @@ export async function addReviewInFirebase(recipeId, ratingValue, text, userData 
       helpful: 0,
     };
 
-    const currentReviews = Array.isArray(appState.reviews[recipeId]) ? appState.reviews[recipeId] : [];
+    const currentReviews = Array.isArray(appState.reviews[targetRecipeId]) ? appState.reviews[targetRecipeId] : [];
     const nextReviews = [review, ...currentReviews];
-    const average = nextReviews.reduce((sum, entry) => sum + Number(entry.rating || 0), 0) / nextReviews.length;
+    const average =
+      nextReviews.reduce((sum, entry) => sum + (Number.isFinite(Number(entry.rating)) ? Number(entry.rating) : 0), 0) /
+      nextReviews.length;
 
     return {
       appState: {
         ...appState,
         reviews: {
           ...appState.reviews,
-          [recipeId]: nextReviews,
+          [targetRecipeId]: nextReviews,
         },
         recipes: appState.recipes.map((recipe) => {
-          if (recipe.id !== recipeId) return recipe;
+          if (recipe.id !== targetRecipeId) return recipe;
 
           const existingReviewCount = Number(recipe.reviewCount);
           const baseCount = Number.isFinite(existingReviewCount)
@@ -738,7 +854,7 @@ export async function addReviewInFirebase(recipeId, ratingValue, text, userData 
       },
       userState: {
         ...userState,
-        userReviews: [{ recipeId, ...review }, ...userState.userReviews],
+        userReviews: [{ recipeId: targetRecipeId, ...review }, ...asArray(userState.userReviews)],
       },
     };
   });
