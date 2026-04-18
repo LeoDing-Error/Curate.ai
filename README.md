@@ -1,5 +1,7 @@
 # Curate.ai
 
+Demo Link: https://drive.google.com/file/d/1ULmH7djUkld3a6-cmlth7JxmgMDeAmIk/view?usp=sharing
+
 Curate.ai is a React single-page app prototype for coffee and tea recipes with social feed features:
 
 - recipe browsing and filtering
