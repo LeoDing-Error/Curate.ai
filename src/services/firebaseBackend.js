@@ -14,6 +14,11 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import {
+  getDownloadURL,
+  ref as storageRef,
+  uploadBytes,
+} from 'firebase/storage';
+import {
   ALL_EQUIPMENT,
   ALL_INGREDIENTS,
   CURRENT_USER,
@@ -24,7 +29,7 @@ import {
   STORY_USERS,
   SUBSTITUTES,
 } from '../data/demoData';
-import { auth, db, hasFirebaseConfig } from '../lib/firebase';
+import { auth, db, hasFirebaseConfig, storage } from '../lib/firebase';
 
 const USERS_COLLECTION = 'users';
 const RECIPES_COLLECTION = 'recipes';
@@ -117,6 +122,54 @@ function imageObject(url, alt = '') {
     storagePath: null,
     alt: normalizeText(alt),
     source: 'external',
+  };
+}
+
+function isFileLike(value) {
+  return Boolean(value) && typeof value === 'object' && typeof value.name === 'string';
+}
+
+function sanitizeFilename(value) {
+  return (
+    normalizeText(value)
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'image'
+  );
+}
+
+function isBlobUrl(value) {
+  return normalizeText(value).startsWith('blob:');
+}
+
+async function uploadPostImageIfNeeded(uid, postId, postData, fallbackAlt) {
+  const imageFile = postData?.imageFile;
+  const image = normalizeText(postData?.image);
+
+  if (!isFileLike(imageFile)) {
+    if (isBlobUrl(image)) {
+      throw new Error('Local images must be uploaded before posting. Choose a gallery image or try again.');
+    }
+    return imageObject(image, fallbackAlt);
+  }
+
+  if (!storage) {
+    throw new Error('Firebase Storage is not configured. Choose a gallery image or configure Storage uploads.');
+  }
+
+  const safeName = sanitizeFilename(imageFile.name);
+  const storagePath = `users/${uid}/posts/${postId}/${Date.now()}-${safeName}`;
+  const ref = storageRef(storage, storagePath);
+  const snapshot = await uploadBytes(ref, imageFile, {
+    contentType: imageFile.type || 'image/jpeg',
+  });
+  const url = await getDownloadURL(snapshot.ref);
+
+  return {
+    url,
+    storagePath,
+    alt: normalizeText(fallbackAlt),
+    source: 'firebase-storage',
   };
 }
 
@@ -746,9 +799,6 @@ export async function toggleLikeInFirebase(postId, userData = {}) {
       ? likedPostIds.filter((id) => id !== targetPostId)
       : [...likedPostIds, targetPostId];
 
-    const post = postSnapshot.data();
-    const nextLikeCount = Math.max(0, Number(post.likeCount || post.likes || 0) + (alreadyLiked ? -1 : 1));
-
     tx.set(
       userRef,
       {
@@ -758,10 +808,6 @@ export async function toggleLikeInFirebase(postId, userData = {}) {
       },
       { merge: true }
     );
-    tx.update(postRef, {
-      likeCount: nextLikeCount,
-      updatedAt: serverTimestamp(),
-    });
   });
 
   return fetchMergedState(uid, userData);
@@ -786,17 +832,12 @@ export async function addCommentInFirebase(postId, text, userData = {}) {
 
     const userState = normalizeUserState(uid, userSnapshot.exists() ? userSnapshot.data() : {}, userData);
     const author = authorSnapshot(userState.profile);
-    const post = postSnapshot.data();
 
     tx.set(commentRef, {
       id: commentId,
       author,
       text: content,
       createdAt: serverTimestamp(),
-    });
-    tx.update(postRef, {
-      commentCount: Math.max(0, Number(post.commentCount || 0)) + 1,
-      updatedAt: serverTimestamp(),
     });
     tx.set(userRef, { ...userState, updatedAt: serverTimestamp() }, { merge: true });
   });
@@ -811,6 +852,8 @@ export async function addPostInFirebase(postData, userData = {}) {
   const authUser = ensureSignedIn();
   const uid = authUser.uid;
   const postId = createPostId();
+  const caption = normalizeText(postData?.caption);
+  const imageMeta = await uploadPostImageIfNeeded(uid, postId, postData, caption || `Post by ${userData.username || uid}`);
 
   await runTransaction(db, async (tx) => {
     const userRef = userDocRef(uid);
@@ -818,13 +861,15 @@ export async function addPostInFirebase(postData, userData = {}) {
     const userSnapshot = await tx.get(userRef);
     const userState = normalizeUserState(uid, userSnapshot.exists() ? userSnapshot.data() : {}, userData);
     const author = authorSnapshot(userState.profile);
-    const caption = normalizeText(postData?.caption);
     const recipeId = normalizeText(postData?.recipeId);
 
     tx.set(postRef, {
       id: postId,
       author,
-      image: imageObject(image, caption || `Post by ${author.username}`),
+      image: {
+        ...imageMeta,
+        alt: imageMeta.alt || caption || `Post by ${author.username}`,
+      },
       caption,
       recipeTag: normalizeText(postData?.recipeTag) || null,
       recipeId: recipeId || null,
@@ -990,12 +1035,6 @@ export async function addReviewInFirebase(recipeId, ratingValue, text, userData 
 
     const userState = normalizeUserState(uid, userSnapshot.exists() ? userSnapshot.data() : {}, userData);
     const author = authorSnapshot(userState.profile);
-    const recipe = recipeSnapshot.data();
-    const ratingSummary = isObject(recipe.ratingSummary) ? recipe.ratingSummary : {};
-    const currentCount = Math.max(0, Number(ratingSummary.count || recipe.reviewCount || 0));
-    const currentAverage = Number(ratingSummary.average || recipe.rating || 0);
-    const nextCount = currentCount + 1;
-    const nextAverage = Number((((currentAverage * currentCount) + rating) / nextCount).toFixed(1));
     const reviewText = normalizeText(text) || `Great recipe! ${rating}/5`;
 
     tx.set(reviewRef, {
@@ -1006,13 +1045,6 @@ export async function addReviewInFirebase(recipeId, ratingValue, text, userData 
       text: reviewText,
       helpfulCount: 0,
       createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    tx.update(recipeRef, {
-      ratingSummary: {
-        average: nextAverage,
-        count: nextCount,
-      },
       updatedAt: serverTimestamp(),
     });
     tx.set(

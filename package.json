@@ -16,7 +16,7 @@
     "seed:production": "node scripts/seed-production.mjs",
     "migrate": "npm run seed:production",
     "images:replace": "node scripts/replace-storage-images.mjs",
-    "deploy": "npm run build && npx -y firebase-tools@latest deploy --project \"$REACT_APP_FIREBASE_PROJECT_ID\""
+    "deploy": "node scripts/deploy.mjs"
   },
   "browserslist": {
     "production": [

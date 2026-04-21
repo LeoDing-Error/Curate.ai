@@ -345,6 +345,7 @@ export function AppProvider({ children }) {
 
   const addPost = useCallback(
     (postData) => {
+      const { imageFile, ...localPostData } = postData || {};
       const newPost = {
         id: `fp_${Date.now()}`,
         userId: 'user_alex',
@@ -353,7 +354,7 @@ export function AppProvider({ children }) {
         liked: false,
         time: 'Just now',
         comments: [],
-        ...postData,
+        ...localPostData,
       };
 
       setFeed((prev) => [newPost, ...prev]);

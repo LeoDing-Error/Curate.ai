@@ -9,7 +9,7 @@ function StepPhoto({ selectedImg, galleryImages, onSelect, onNext, onClose }) {
 
   const handleFile = (e) => {
     const file = e.target.files[0];
-    if (file) onSelect(URL.createObjectURL(file));
+    if (file) onSelect({ url: URL.createObjectURL(file), file });
   };
 
   return (
@@ -50,7 +50,7 @@ function StepPhoto({ selectedImg, galleryImages, onSelect, onNext, onClose }) {
             <button
               key={i}
               className={`gallery-thumb ${selectedImg === img ? 'selected' : ''}`}
-              onClick={() => onSelect(img)}
+              onClick={() => onSelect({ url: img, file: null })}
             >
               <img src={img} alt="" onError={e => { e.target.style.display = 'none'; }} />
             </button>
@@ -235,6 +235,7 @@ export default function CreatePostModal() {
 
   const [step, setStep] = useState(1);
   const [selectedImg, setSelectedImg] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
   const [caption, setCaption] = useState('');
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [tagLocation, setTagLocation] = useState(false);
@@ -243,6 +244,7 @@ export default function CreatePostModal() {
   const handlePost = () => {
     addPost({
       image: selectedImg,
+      imageFile: selectedFile,
       caption,
       recipeTag: selectedRecipe ? `${selectedRecipe.title} Recipe` : null,
       recipeId: selectedRecipe?.id || null,
@@ -256,7 +258,10 @@ export default function CreatePostModal() {
       <StepPhoto
         selectedImg={selectedImg}
         galleryImages={demoGalleryImages}
-        onSelect={setSelectedImg}
+        onSelect={({ url, file }) => {
+          setSelectedImg(url);
+          setSelectedFile(file || null);
+        }}
         onNext={() => setStep(2)}
         onClose={popModal}
       />
