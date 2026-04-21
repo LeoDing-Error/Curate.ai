@@ -70,6 +70,14 @@ function loadServiceAccountCredential() {
   return admin.credential.applicationDefault();
 }
 
+function loadFirebaseCliAccessToken() {
+  const configPath = path.join(process.env.HOME || '', '.config/configstore/firebase-tools.json');
+  if (!fs.existsSync(configPath)) return null;
+
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  return config.tokens?.access_token || null;
+}
+
 function isFirestoreSpecialObject(value) {
   return Boolean(value) && typeof value === 'object' && (
     typeof value.toDate === 'function' ||
@@ -102,11 +110,76 @@ async function commitWrites(db, writes) {
 
   for (let i = 0; i < writes.length; i += BATCH_LIMIT) {
     const batch = db.batch();
-    writes.slice(i, i + BATCH_LIMIT).forEach(({ ref, data }) => {
-      batch.set(ref, cleanFirestoreData(data), { merge: true });
+    writes.slice(i, i + BATCH_LIMIT).forEach(({ path: docPath, data }) => {
+      batch.set(db.doc(docPath), cleanFirestoreData(data), { merge: true });
     });
     await batch.commit();
     committed += Math.min(BATCH_LIMIT, writes.length - i);
+  }
+
+  return committed;
+}
+
+function encodeFirestoreValue(value) {
+  if (value === undefined) return undefined;
+  if (value === null) return { nullValue: null };
+  if (typeof value === 'string') return { stringValue: value };
+  if (typeof value === 'boolean') return { booleanValue: value };
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
+  }
+  if (Array.isArray(value)) {
+    return {
+      arrayValue: {
+        values: value
+          .map((entry) => encodeFirestoreValue(entry))
+          .filter((entry) => entry !== undefined),
+      },
+    };
+  }
+  if (typeof value === 'object') {
+    const fields = {};
+    Object.entries(value).forEach(([key, entry]) => {
+      const encoded = encodeFirestoreValue(entry);
+      if (encoded !== undefined) fields[key] = encoded;
+    });
+    return { mapValue: { fields } };
+  }
+  return { nullValue: null };
+}
+
+function toFirestoreDocument(projectId, docPath, data) {
+  const encoded = encodeFirestoreValue(cleanFirestoreData(data));
+  return {
+    name: `projects/${projectId}/databases/(default)/documents/${docPath}`,
+    fields: encoded.mapValue?.fields || {},
+  };
+}
+
+async function commitWritesWithRest(projectId, token, writes) {
+  let committed = 0;
+  const endpoint = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:commit`;
+
+  for (let i = 0; i < writes.length; i += BATCH_LIMIT) {
+    const batchWrites = writes.slice(i, i + BATCH_LIMIT).map(({ path: docPath, data }) => ({
+      update: toFirestoreDocument(projectId, docPath, data),
+    }));
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ writes: batchWrites }),
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Firestore REST commit failed (${response.status}): ${text.slice(0, 500)}`);
+    }
+
+    committed += batchWrites.length;
   }
 
   return committed;
@@ -126,23 +199,13 @@ async function run() {
   const projectId = process.env.FIREBASE_PROJECT_ID || process.env.REACT_APP_FIREBASE_PROJECT_ID;
   const storageBucket = process.env.FIREBASE_STORAGE_BUCKET || process.env.REACT_APP_FIREBASE_STORAGE_BUCKET;
   assertProjectId(projectId);
-
-  if (admin.apps.length === 0) {
-    admin.initializeApp({
-      credential: loadServiceAccountCredential(),
-      projectId,
-      storageBucket,
-    });
-  }
-
-  const db = admin.firestore();
   const demo = loadDemoData();
   const seed = buildProductionSeed(demo);
   const writes = [];
 
   seed.recipes.forEach((recipe) => {
     writes.push({
-      ref: db.collection('recipes').doc(recipe.id),
+      path: `recipes/${recipe.id}`,
       data: withSeedMetadata(recipe),
     });
   });
@@ -150,13 +213,13 @@ async function run() {
   seed.feedPosts.forEach((post) => {
     const { comments, ...postDoc } = post;
     writes.push({
-      ref: db.collection('feedPosts').doc(post.id),
+      path: `feedPosts/${post.id}`,
       data: withSeedMetadata(postDoc),
     });
 
     comments.forEach((comment) => {
       writes.push({
-        ref: db.collection('feedPosts').doc(post.id).collection('comments').doc(comment.id),
+        path: `feedPosts/${post.id}/comments/${comment.id}`,
         data: withSeedMetadata(comment),
       });
     });
@@ -164,28 +227,28 @@ async function run() {
 
   seed.reviews.forEach((review) => {
     writes.push({
-      ref: db.collection('recipes').doc(review.recipeId).collection('reviews').doc(review.id),
+      path: `recipes/${review.recipeId}/reviews/${review.id}`,
       data: withSeedMetadata(review),
     });
   });
 
   seed.storyUsers.forEach((storyUser) => {
     writes.push({
-      ref: db.collection('storyUsers').doc(storyUser.id),
+      path: `storyUsers/${storyUser.id}`,
       data: withSeedMetadata(storyUser),
     });
   });
 
   seed.ingredients.forEach((ingredient) => {
     writes.push({
-      ref: db.collection('ingredients').doc(ingredient.id),
+      path: `ingredients/${ingredient.id}`,
       data: withSeedMetadata(ingredient),
     });
   });
 
   seed.equipment.forEach((equipment) => {
     writes.push({
-      ref: db.collection('equipment').doc(equipment.id),
+      path: `equipment/${equipment.id}`,
       data: withSeedMetadata(equipment),
     });
   });
@@ -193,12 +256,28 @@ async function run() {
   seed.users.forEach((user) => {
     const { id, ...userDoc } = user;
     writes.push({
-      ref: db.collection('users').doc(id),
+      path: `users/${id}`,
       data: withSeedMetadata(userDoc),
     });
   });
 
-  const committed = await commitWrites(db, writes);
+  let committed;
+  try {
+    if (admin.apps.length === 0) {
+      admin.initializeApp({
+        credential: loadServiceAccountCredential(),
+        projectId,
+        storageBucket,
+      });
+    }
+
+    committed = await commitWrites(admin.firestore(), writes);
+  } catch (error) {
+    const token = loadFirebaseCliAccessToken();
+    if (!token) throw error;
+    console.warn(`Admin SDK credentials unavailable; falling back to Firebase CLI OAuth token.`);
+    committed = await commitWritesWithRest(projectId, token, writes);
+  }
 
   console.log(`Seeded ${committed} documents into ${projectId}.`);
   console.log(`Recipes: ${seed.recipes.length}`);
