@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { ALL_INGREDIENTS, ALL_EQUIPMENT } from '../data/demoData';
 import './MyCafeScreen.css';
 
 /* ─── SVG icons for each item ─── */
@@ -251,11 +250,11 @@ function getIcon(name, section) {
 }
 
 /* ─── Add sheet ─── */
-function AddSheet({ section, currentItems, onAdd, onClose }) {
+function AddSheet({ section, currentItems, allItems, onAdd, onClose }) {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState([]);
 
-  const all = section === 'equipment' ? ALL_EQUIPMENT : ALL_INGREDIENTS;
+  const all = allItems;
   const filtered = all.filter(
     item => !currentItems.includes(item) &&
       item.toLowerCase().includes(search.toLowerCase())
@@ -389,7 +388,7 @@ function InfoModal({ onClose }) {
 
 /* ─── Main screen ─── */
 export default function MyCafeScreen() {
-  const { myCafe, addCafeItem, removeCafeItem } = useApp();
+  const { myCafe, addCafeItem, removeCafeItem, allIngredients, allEquipment } = useApp();
   const [editMode, setEditMode]     = useState(false);
   const [showAdd, setShowAdd]       = useState(false);
   const [addSection, setAddSection] = useState('equipment');
@@ -451,6 +450,7 @@ export default function MyCafeScreen() {
         <AddSheet
           section={addSection}
           currentItems={addSection === 'equipment' ? myCafe.equipment : myCafe.ingredients}
+          allItems={addSection === 'equipment' ? allEquipment : allIngredients}
           onAdd={item => addCafeItem(addSection, item)}
           onClose={() => setShowAdd(false)}
         />

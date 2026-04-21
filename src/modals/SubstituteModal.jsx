@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { SUBSTITUTES } from '../data/demoData';
 import './SubstituteModal.css';
 
 export default function SubstituteModal({ data }) {
-  const { substituteIngredient, popModal, recipes } = useApp();
+  const { substituteIngredient, popModal, substitutes } = useApp();
   const { ingredient, recipeId } = data;
 
-  const options = SUBSTITUTES[ingredient.name] || [];
+  const options = substitutes[ingredient.name] || [];
   const [selected, setSelected] = useState(options[0]?.name || null);
 
   const handleUse = () => {

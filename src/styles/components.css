@@ -199,6 +199,22 @@
   display: flex;
   flex-direction: column;
 }
+
+.sync-error-banner {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 88px;
+  z-index: 260;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #7f1d1d;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
 .modal-screen {
   flex: 1;
   background: var(--cream);

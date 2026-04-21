@@ -1,0 +1,215 @@
+#!/usr/bin/env node
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { fileURLToPath } from 'url';
+import admin from 'firebase-admin';
+import { buildProductionSeed } from './production-seed-data.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const repoRoot = path.resolve(__dirname, '..');
+const BATCH_LIMIT = 450;
+
+function loadDotEnvLocal() {
+  const envPath = path.join(repoRoot, '.env.local');
+  if (!fs.existsSync(envPath)) return;
+
+  const raw = fs.readFileSync(envPath, 'utf8');
+  raw.split(/\r?\n/).forEach((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) return;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx <= 0) return;
+    const key = trimmed.slice(0, eqIdx).trim();
+    const value = trimmed.slice(eqIdx + 1).trim().replace(/^['"]|['"]$/g, '');
+    if (!(key in process.env)) {
+      process.env[key] = value;
+    }
+  });
+}
+
+function loadDemoData() {
+  const demoPath = path.join(repoRoot, 'src/data/demoData.js');
+  const source = fs.readFileSync(demoPath, 'utf8');
+  const exportNames = [];
+  const exportRegex = /export\s+const\s+([A-Za-z0-9_]+)\s*=/g;
+  let match;
+
+  while ((match = exportRegex.exec(source)) !== null) {
+    exportNames.push(match[1]);
+  }
+
+  if (exportNames.length === 0) {
+    throw new Error('Unable to parse demoData exports.');
+  }
+
+  const transformed = `${source.replace(/export\s+const\s+/g, 'const ')}\nmodule.exports = { ${exportNames.join(', ')} };\n`;
+  const context = { module: { exports: {} }, exports: {} };
+  vm.runInNewContext(transformed, context, { filename: 'demoData.js', timeout: 1000 });
+  return context.module.exports;
+}
+
+function assertProjectId(projectId) {
+  if (!projectId) {
+    throw new Error(
+      'Missing project id. Set FIREBASE_PROJECT_ID or REACT_APP_FIREBASE_PROJECT_ID in .env.local.'
+    );
+  }
+
+  if (projectId === 'curateai-2050a') {
+    throw new Error('Refusing to seed curateai-2050a. Use the new production Firebase project id.');
+  }
+}
+
+function loadServiceAccountCredential() {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    return admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT));
+  }
+
+  return admin.credential.applicationDefault();
+}
+
+function isFirestoreSpecialObject(value) {
+  return Boolean(value) && typeof value === 'object' && (
+    typeof value.toDate === 'function' ||
+    value instanceof Date
+  );
+}
+
+function cleanFirestoreData(value) {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (isFirestoreSpecialObject(value)) return value;
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => cleanFirestoreData(entry))
+      .filter((entry) => entry !== undefined);
+  }
+  if (typeof value === 'object') {
+    const output = {};
+    Object.entries(value).forEach(([key, entry]) => {
+      const cleaned = cleanFirestoreData(entry);
+      if (cleaned !== undefined) output[key] = cleaned;
+    });
+    return output;
+  }
+  return value;
+}
+
+async function commitWrites(db, writes) {
+  let committed = 0;
+
+  for (let i = 0; i < writes.length; i += BATCH_LIMIT) {
+    const batch = db.batch();
+    writes.slice(i, i + BATCH_LIMIT).forEach(({ ref, data }) => {
+      batch.set(ref, cleanFirestoreData(data), { merge: true });
+    });
+    await batch.commit();
+    committed += Math.min(BATCH_LIMIT, writes.length - i);
+  }
+
+  return committed;
+}
+
+function withSeedMetadata(data) {
+  return {
+    ...data,
+    seededAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+async function run() {
+  loadDotEnvLocal();
+
+  const projectId = process.env.FIREBASE_PROJECT_ID || process.env.REACT_APP_FIREBASE_PROJECT_ID;
+  const storageBucket = process.env.FIREBASE_STORAGE_BUCKET || process.env.REACT_APP_FIREBASE_STORAGE_BUCKET;
+  assertProjectId(projectId);
+
+  if (admin.apps.length === 0) {
+    admin.initializeApp({
+      credential: loadServiceAccountCredential(),
+      projectId,
+      storageBucket,
+    });
+  }
+
+  const db = admin.firestore();
+  const demo = loadDemoData();
+  const seed = buildProductionSeed(demo);
+  const writes = [];
+
+  seed.recipes.forEach((recipe) => {
+    writes.push({
+      ref: db.collection('recipes').doc(recipe.id),
+      data: withSeedMetadata(recipe),
+    });
+  });
+
+  seed.feedPosts.forEach((post) => {
+    const { comments, ...postDoc } = post;
+    writes.push({
+      ref: db.collection('feedPosts').doc(post.id),
+      data: withSeedMetadata(postDoc),
+    });
+
+    comments.forEach((comment) => {
+      writes.push({
+        ref: db.collection('feedPosts').doc(post.id).collection('comments').doc(comment.id),
+        data: withSeedMetadata(comment),
+      });
+    });
+  });
+
+  seed.reviews.forEach((review) => {
+    writes.push({
+      ref: db.collection('recipes').doc(review.recipeId).collection('reviews').doc(review.id),
+      data: withSeedMetadata(review),
+    });
+  });
+
+  seed.storyUsers.forEach((storyUser) => {
+    writes.push({
+      ref: db.collection('storyUsers').doc(storyUser.id),
+      data: withSeedMetadata(storyUser),
+    });
+  });
+
+  seed.ingredients.forEach((ingredient) => {
+    writes.push({
+      ref: db.collection('ingredients').doc(ingredient.id),
+      data: withSeedMetadata(ingredient),
+    });
+  });
+
+  seed.equipment.forEach((equipment) => {
+    writes.push({
+      ref: db.collection('equipment').doc(equipment.id),
+      data: withSeedMetadata(equipment),
+    });
+  });
+
+  seed.users.forEach((user) => {
+    const { id, ...userDoc } = user;
+    writes.push({
+      ref: db.collection('users').doc(id),
+      data: withSeedMetadata(userDoc),
+    });
+  });
+
+  const committed = await commitWrites(db, writes);
+
+  console.log(`Seeded ${committed} documents into ${projectId}.`);
+  console.log(`Recipes: ${seed.recipes.length}`);
+  console.log(`Feed posts: ${seed.feedPosts.length}`);
+  console.log(`Reviews: ${seed.reviews.length}`);
+  console.log(`Story users: ${seed.storyUsers.length}`);
+  console.log(`Ingredients: ${seed.ingredients.length}`);
+  console.log(`Equipment: ${seed.equipment.length}`);
+}
+
+run().catch((error) => {
+  console.error(error.message || error);
+  process.exitCode = 1;
+});

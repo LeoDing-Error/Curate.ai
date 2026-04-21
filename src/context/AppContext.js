@@ -1,12 +1,31 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import {
+  ALL_EQUIPMENT,
+  ALL_INGREDIENTS,
+  DEMO_GALLERY_IMAGES,
   INITIAL_FEED,
   INITIAL_MY_CAFE,
   INITIAL_RECIPES,
   INITIAL_REVIEWS,
   CURRENT_USER,
+  STORY_USERS,
+  SUBSTITUTES,
 } from '../data/demoData';
-import { isFirebaseEnabled, substituteIngredientInFirebase } from '../services/firebaseBackend';
+import {
+  addCafeItemInFirebase,
+  addCommentInFirebase,
+  addPostInFirebase,
+  addReviewInFirebase,
+  isFirebaseEnabled,
+  loginWithEmailInFirebase,
+  logoutFromFirebase,
+  removeCafeItemInFirebase,
+  restoreSessionFromFirebase,
+  signupWithEmailInFirebase,
+  substituteIngredientInFirebase,
+  toggleLikeInFirebase,
+  toggleSaveRecipeInFirebase,
+} from '../services/firebaseBackend';
 
 const AppContext = createContext(null);
 
@@ -42,7 +61,7 @@ export function AppProvider({ children }) {
   // ── Auth ──────────────────────────────────────────────────────────────
   const [authScreen, setAuthScreen] = useState('login');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isAuthInitializing] = useState(false);
+  const [isAuthInitializing, setIsAuthInitializing] = useState(isFirebaseEnabled);
   const [authError, setAuthError] = useState('');
   const [user, setUser] = useState(CURRENT_USER);
 
@@ -56,6 +75,12 @@ export function AppProvider({ children }) {
   const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [userPosts, setUserPosts] = useState([]);
   const [userReviews, setUserReviews] = useState([]);
+  const [storyUsers, setStoryUsers] = useState(STORY_USERS);
+  const [substitutes, setSubstitutes] = useState(SUBSTITUTES);
+  const [allIngredients, setAllIngredients] = useState(ALL_INGREDIENTS);
+  const [allEquipment, setAllEquipment] = useState(ALL_EQUIPMENT);
+  const [demoGalleryImages, setDemoGalleryImages] = useState(DEMO_GALLERY_IMAGES);
+  const [dataError, setDataError] = useState('');
 
   // ── Modal stack ───────────────────────────────────────────────────────
   const [modalStack, setModalStack] = useState([]);
@@ -80,6 +105,12 @@ export function AppProvider({ children }) {
     setReviews(INITIAL_REVIEWS);
     setUserPosts([]);
     setUserReviews([]);
+    setStoryUsers(STORY_USERS);
+    setSubstitutes(SUBSTITUTES);
+    setAllIngredients(ALL_INGREDIENTS);
+    setAllEquipment(ALL_EQUIPMENT);
+    setDemoGalleryImages(DEMO_GALLERY_IMAGES);
+    setDataError('');
     setActiveTab('home');
     setProfileTab('grid');
     setModalStack([]);
@@ -95,11 +126,100 @@ export function AppProvider({ children }) {
     if (state.reviews) setReviews(state.reviews);
     if (state.userPosts) setUserPosts(state.userPosts);
     if (state.userReviews) setUserReviews(state.userReviews);
+    if (state.storyUsers) setStoryUsers(state.storyUsers);
+    if (state.substitutes) setSubstitutes(state.substitutes);
+    if (state.allIngredients) setAllIngredients(state.allIngredients);
+    if (state.allEquipment) setAllEquipment(state.allEquipment);
+    if (state.demoGalleryImages) setDemoGalleryImages(state.demoGalleryImages);
   }, []);
+
+  const getUserDataForFirebase = useCallback(
+    () => ({
+      username: user.username,
+      name: user.name,
+      email: user.email || null,
+    }),
+    [user.email, user.name, user.username]
+  );
+
+  const applyFirebaseResult = useCallback(
+    (payload) => {
+      if (payload?.state) {
+        applySnapshot(payload.state);
+      }
+    },
+    [applySnapshot]
+  );
+
+  const syncFirebaseAction = useCallback(
+    async (action, label) => {
+      if (!isFirebaseEnabled) return null;
+
+      setDataError('');
+      try {
+        const payload = await action();
+        applyFirebaseResult(payload);
+        return payload;
+      } catch (error) {
+        const message = error?.message || `Failed to sync ${label}.`;
+        setDataError(message);
+        console.warn(`Failed to sync ${label} with Firebase:`, message);
+        return null;
+      }
+    },
+    [applyFirebaseResult]
+  );
+
+  useEffect(() => {
+    if (!isFirebaseEnabled) {
+      setIsAuthInitializing(false);
+      return undefined;
+    }
+
+    let isMounted = true;
+
+    restoreSessionFromFirebase()
+      .then((payload) => {
+        if (!isMounted) return;
+        if (payload?.state) {
+          applySnapshot(payload.state);
+          setIsLoggedIn(true);
+          setActiveTab('home');
+        }
+      })
+      .catch((error) => {
+        if (!isMounted) return;
+        setAuthError(error?.message || 'Unable to restore your session.');
+      })
+      .finally(() => {
+        if (isMounted) setIsAuthInitializing(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [applySnapshot]);
 
   // ── Auth ──────────────────────────────────────────────────────────────
   const login = useCallback(
-    async ({ name, email, username } = {}) => {
+    async ({ name, email, username, password } = {}) => {
+      if (isFirebaseEnabled) {
+        setAuthError('');
+        setDataError('');
+
+        try {
+          const payload = await loginWithEmailInFirebase({ email, password });
+          applyFirebaseResult(payload);
+          setIsLoggedIn(true);
+          setAuthScreen('login');
+          setActiveTab('home');
+          return true;
+        } catch (error) {
+          setAuthError(error?.message || 'Unable to log in.');
+          return false;
+        }
+      }
+
       const usernameFromEmail = String(email || '').includes('@') ? String(email).split('@')[0] : null;
       const fallbackUsername =
         (username || usernameFromEmail || user.username || 'alex_brews')
@@ -120,10 +240,27 @@ export function AppProvider({ children }) {
 
       return true;
     },
-    [user.username]
+    [applyFirebaseResult, user.username]
   );
 
-  const signup = useCallback(async ({ name, email } = {}) => {
+  const signup = useCallback(async ({ name, email, password } = {}) => {
+    if (isFirebaseEnabled) {
+      setAuthError('');
+      setDataError('');
+
+      try {
+        const payload = await signupWithEmailInFirebase({ name, email, password });
+        applyFirebaseResult(payload);
+        setIsLoggedIn(true);
+        setAuthScreen('login');
+        setActiveTab('home');
+        return true;
+      } catch (error) {
+        setAuthError(error?.message || 'Unable to create account.');
+        return false;
+      }
+    }
+
     const normalizedName = String(name || '').trim();
     const normalizedEmail = String(email || '').trim();
 
@@ -137,10 +274,18 @@ export function AppProvider({ children }) {
     setIsLoggedIn(false);
     setAuthError('Account created. Please log in.');
     return true;
-  }, []);
+  }, [applyFirebaseResult]);
 
   const logout = useCallback(async () => {
     setAuthError('');
+    setDataError('');
+    if (isFirebaseEnabled) {
+      try {
+        await logoutFromFirebase();
+      } catch (error) {
+        setAuthError(error?.message || 'Unable to log out.');
+      }
+    }
     resetLocalState();
     setIsLoggedIn(false);
     setAuthScreen('login');
@@ -159,7 +304,12 @@ export function AppProvider({ children }) {
           : post
       )
     );
-  }, []);
+
+    void syncFirebaseAction(
+      () => toggleLikeInFirebase(postId, getUserDataForFirebase()),
+      'post like'
+    );
+  }, [getUserDataForFirebase, syncFirebaseAction]);
 
   const addComment = useCallback(
     (postId, text) => {
@@ -184,8 +334,13 @@ export function AppProvider({ children }) {
             : post
         )
       );
+
+      void syncFirebaseAction(
+        () => addCommentInFirebase(postId, content, getUserDataForFirebase()),
+        'comment'
+      );
     },
-    [user.username]
+    [getUserDataForFirebase, syncFirebaseAction, user.username]
   );
 
   const addPost = useCallback(
@@ -203,9 +358,15 @@ export function AppProvider({ children }) {
 
       setFeed((prev) => [newPost, ...prev]);
       setUserPosts((prev) => [newPost, ...prev]);
+
+      void syncFirebaseAction(
+        () => addPostInFirebase(postData, getUserDataForFirebase()),
+        'post'
+      );
+
       return newPost;
     },
-    [user.username]
+    [getUserDataForFirebase, syncFirebaseAction, user.username]
   );
 
   // ── Recipe actions ────────────────────────────────────────────────────
@@ -221,7 +382,12 @@ export function AppProvider({ children }) {
           : recipe
       )
     );
-  }, []);
+
+    void syncFirebaseAction(
+      () => toggleSaveRecipeInFirebase(recipeId, getUserDataForFirebase()),
+      'saved recipe'
+    );
+  }, [getUserDataForFirebase, syncFirebaseAction]);
 
   const substituteIngredient = useCallback((recipeId, oldName, newName) => {
     const targetRecipeId = normalizeText(recipeId);
@@ -258,22 +424,11 @@ export function AppProvider({ children }) {
       })
     );
 
-    if (!isFirebaseEnabled) return;
-
-    void substituteIngredientInFirebase(targetRecipeId, oldName, to, {
-      username: user.username,
-      name: user.name,
-      email: user.email || null,
-    })
-      .then((payload) => {
-        if (payload?.state) {
-          applySnapshot(payload.state);
-        }
-      })
-      .catch((error) => {
-        console.warn('Failed to sync substitution with Firebase:', error.message);
-      });
-  }, [applySnapshot, user.email, user.name, user.username]);
+    void syncFirebaseAction(
+      () => substituteIngredientInFirebase(targetRecipeId, oldName, to, getUserDataForFirebase()),
+      'ingredient substitution'
+    );
+  }, [getUserDataForFirebase, syncFirebaseAction]);
 
   const getRecipeById = useCallback((id) => recipes.find((recipe) => recipe.id === id), [recipes]);
 
@@ -283,14 +438,24 @@ export function AppProvider({ children }) {
       ...prev,
       [section]: prev[section].includes(item) ? prev[section] : [...prev[section], item],
     }));
-  }, []);
+
+    void syncFirebaseAction(
+      () => addCafeItemInFirebase(section, item, getUserDataForFirebase()),
+      'My Cafe item'
+    );
+  }, [getUserDataForFirebase, syncFirebaseAction]);
 
   const removeCafeItem = useCallback((section, item) => {
     setMyCafe((prev) => ({
       ...prev,
       [section]: prev[section].filter((entry) => entry !== item),
     }));
-  }, []);
+
+    void syncFirebaseAction(
+      () => removeCafeItemInFirebase(section, item, getUserDataForFirebase()),
+      'My Cafe item removal'
+    );
+  }, [getUserDataForFirebase, syncFirebaseAction]);
 
   // ── Review actions ────────────────────────────────────────────────────
   const addReview = useCallback(
@@ -326,8 +491,13 @@ export function AppProvider({ children }) {
           };
         })
       );
+
+      void syncFirebaseAction(
+        () => addReviewInFirebase(recipeId, normalizedRating, text, getUserDataForFirebase()),
+        'review'
+      );
     },
-    [reviews, user.username]
+    [getUserDataForFirebase, reviews, syncFirebaseAction, user.username]
   );
 
   return (
@@ -359,6 +529,12 @@ export function AppProvider({ children }) {
         reviews,
         userPosts,
         userReviews,
+        storyUsers,
+        substitutes,
+        allIngredients,
+        allEquipment,
+        demoGalleryImages,
+        dataError,
         // Profile
         profileTab,
         setProfileTab,

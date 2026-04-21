@@ -51,7 +51,7 @@ function ModalRenderer() {
 
 // ── Main app (inside provider) ──────────────────────────────────────────────────
 function AppInner() {
-  const { isLoggedIn, isAuthInitializing, authScreen, activeTab } = useApp();
+  const { isLoggedIn, isAuthInitializing, authScreen, activeTab, dataError } = useApp();
 
   if (isAuthInitializing) {
     return (
@@ -92,6 +92,7 @@ function AppInner() {
         {renderScreen()}
         <BottomNav />
       </div>
+      {dataError ? <div className="sync-error-banner">{dataError}</div> : null}
       <ModalRenderer />
     </div>
   );

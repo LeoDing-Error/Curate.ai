@@ -13,8 +13,10 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "dev": "npm start",
-    "migrate": "node scripts/migrate-production-backend.mjs",
-    "deploy": "npm run build && npx -y firebase-tools@latest deploy --project curateai-2050a"
+    "seed:production": "node scripts/seed-production.mjs",
+    "migrate": "npm run seed:production",
+    "images:replace": "node scripts/replace-storage-images.mjs",
+    "deploy": "npm run build && npx -y firebase-tools@latest deploy --project \"$REACT_APP_FIREBASE_PROJECT_ID\""
   },
   "browserslist": {
     "production": [
@@ -27,6 +29,7 @@
     ]
   },
   "devDependencies": {
-    "ajv": "^8.12.0"
+    "ajv": "^8.12.0",
+    "firebase-admin": "^13.4.0"
   }
 }

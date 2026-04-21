@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { STORY_USERS } from '../data/demoData';
 import './HomeScreen.css';
 
 const PersonIcon = ({ size = 22 }) => (
@@ -44,7 +43,7 @@ const BookmarkIcon = ({ saved }) => (
 
 export default function HomeScreen() {
   const { feed, toggleLike, addComment, toggleSaveRecipe, pushModal,
-          getRecipeById, recipes, setActiveTab, user } = useApp();
+          getRecipeById, recipes, setActiveTab, user, storyUsers } = useApp();
   const [cmtInputs, setCmtInputs]       = useState({});
   const [expandedCmts, setExpandedCmts] = useState({});
 
@@ -87,7 +86,7 @@ export default function HomeScreen() {
         </div>
 
         {/* Other users */}
-        {STORY_USERS.map(u => (
+        {storyUsers.map(u => (
           <div key={u.id} className="story-item">
             <div className="story-circle">
               <PersonIcon size={18} />

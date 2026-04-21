@@ -1,11 +1,11 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { DEMO_GALLERY_IMAGES } from '../data/demoData';
 import './CreatePostModal.css';
 
 // ── Step 1 : Photo selection ──────────────────────────────────────────────────
-function StepPhoto({ selectedImg, onSelect, onNext, onClose }) {
+function StepPhoto({ selectedImg, galleryImages, onSelect, onNext, onClose }) {
   const fileRef = useRef();
+  const fallbackImage = galleryImages[0];
 
   const handleFile = (e) => {
     const file = e.target.files[0];
@@ -29,7 +29,7 @@ function StepPhoto({ selectedImg, onSelect, onNext, onClose }) {
             className="photo-preview-img"
             src={selectedImg}
             alt="Selected"
-            onError={e => { e.target.src = DEMO_GALLERY_IMAGES[0]; }}
+            onError={e => { e.target.src = fallbackImage; }}
           />
         ) : (
           <p className="photo-preview-placeholder">Beverage Photo Preview</p>
@@ -46,7 +46,7 @@ function StepPhoto({ selectedImg, onSelect, onNext, onClose }) {
       {/* Gallery */}
       <div className="photo-gallery">
         <div className="gallery-grid">
-          {DEMO_GALLERY_IMAGES.map((img, i) => (
+          {galleryImages.map((img, i) => (
             <button
               key={i}
               className={`gallery-thumb ${selectedImg === img ? 'selected' : ''}`}
@@ -72,10 +72,11 @@ function StepPhoto({ selectedImg, onSelect, onNext, onClose }) {
 }
 
 // ── Step 2 : Caption + options ────────────────────────────────────────────────
-function StepCaption({ selectedImg, caption, setCaption, selectedRecipe, setSelectedRecipe,
+function StepCaption({ selectedImg, galleryImages, caption, setCaption, selectedRecipe, setSelectedRecipe,
                        tagLocation, setTagLocation, shareStory, setShareStory, onBack, onNext }) {
   const { recipes } = useApp();
   const [showRecipePicker, setShowRecipePicker] = useState(false);
+  const fallbackImage = galleryImages[0];
 
   if (showRecipePicker) {
     return (
@@ -96,7 +97,7 @@ function StepCaption({ selectedImg, caption, setCaption, selectedRecipe, setSele
                 className="recipe-picker-thumb"
                 src={r.image}
                 alt={r.title}
-                onError={e => { e.target.src = DEMO_GALLERY_IMAGES[0]; }}
+                onError={e => { e.target.src = fallbackImage; }}
               />
               <div className="recipe-picker-info">
                 <span className="recipe-picker-title">{r.title}</span>
@@ -124,7 +125,7 @@ function StepCaption({ selectedImg, caption, setCaption, selectedRecipe, setSele
           className="caption-thumb"
           src={selectedImg}
           alt=""
-          onError={e => { e.target.src = DEMO_GALLERY_IMAGES[0]; }}
+          onError={e => { e.target.src = fallbackImage; }}
         />
         <textarea
           className="caption-textarea"
@@ -167,9 +168,9 @@ function StepCaption({ selectedImg, caption, setCaption, selectedRecipe, setSele
         </div>
         <img
           className="post-preview-img"
-          src={selectedImg}
-          alt=""
-          onError={e => { e.target.src = DEMO_GALLERY_IMAGES[0]; }}
+            src={selectedImg}
+            alt=""
+            onError={e => { e.target.src = fallbackImage; }}
         />
         {caption && (
           <p className="post-preview-caption">
@@ -185,7 +186,9 @@ function StepCaption({ selectedImg, caption, setCaption, selectedRecipe, setSele
 }
 
 // ── Step 3 : Final preview ────────────────────────────────────────────────────
-function StepPreview({ selectedImg, caption, selectedRecipe, onBack, onPost }) {
+function StepPreview({ selectedImg, galleryImages, caption, selectedRecipe, onBack, onPost }) {
+  const fallbackImage = galleryImages[0];
+
   return (
     <div className="modal-screen">
       <div className="modal-header">
@@ -204,7 +207,7 @@ function StepPreview({ selectedImg, caption, selectedRecipe, onBack, onPost }) {
             className="final-preview-img"
             src={selectedImg}
             alt="Post preview"
-            onError={e => { e.target.src = DEMO_GALLERY_IMAGES[0]; }}
+            onError={e => { e.target.src = fallbackImage; }}
           />
           <div className="final-preview-actions">♡ &nbsp; 💬 &nbsp; ↗</div>
           <p className="final-preview-caption">
@@ -228,7 +231,7 @@ function StepPreview({ selectedImg, caption, selectedRecipe, onBack, onPost }) {
 
 // ── Root component ─────────────────────────────────────────────────────────────
 export default function CreatePostModal() {
-  const { popModal, addPost, setActiveTab } = useApp();
+  const { popModal, addPost, setActiveTab, demoGalleryImages } = useApp();
 
   const [step, setStep] = useState(1);
   const [selectedImg, setSelectedImg] = useState(null);
@@ -252,6 +255,7 @@ export default function CreatePostModal() {
     return (
       <StepPhoto
         selectedImg={selectedImg}
+        galleryImages={demoGalleryImages}
         onSelect={setSelectedImg}
         onNext={() => setStep(2)}
         onClose={popModal}
@@ -263,6 +267,7 @@ export default function CreatePostModal() {
     return (
       <StepCaption
         selectedImg={selectedImg}
+        galleryImages={demoGalleryImages}
         caption={caption} setCaption={setCaption}
         selectedRecipe={selectedRecipe} setSelectedRecipe={setSelectedRecipe}
         tagLocation={tagLocation} setTagLocation={setTagLocation}
@@ -276,6 +281,7 @@ export default function CreatePostModal() {
   return (
     <StepPreview
       selectedImg={selectedImg}
+      galleryImages={demoGalleryImages}
       caption={caption}
       selectedRecipe={selectedRecipe}
       onBack={() => setStep(2)}

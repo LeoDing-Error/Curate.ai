@@ -47,7 +47,7 @@ export default function ProfileScreen() {
   const followersCount = isDemoUser ? 1248 : 0;
   const followingCount = isDemoUser ? 342 : 0;
 
-  const myPosts = [...userPosts, ...feed.filter(p => p.userId === 'user_alex')]
+  const myPosts = [...userPosts, ...feed.filter(p => p.userId === user.id || p.username === user.username)]
     .filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i);
 
   const savedRecipes = recipes.filter(r => r.saved);
