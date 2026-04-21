@@ -1,0 +1,120 @@
+.substitute-modal {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.sub-header {
+  padding: 24px 20px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.sub-for-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.sub-ingredient-name {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+
+.sub-missing-text {
+  font-size: 13px;
+  color: var(--red);
+}
+
+/* Options */
+.sub-options-list {
+  flex: 1;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sub-options-list::-webkit-scrollbar { display: none; }
+
+.sub-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-body);
+  width: 100%;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.sub-option:hover { background: var(--card-bg); }
+.sub-option.selected {
+  border-color: var(--brown);
+  background: var(--card-bg);
+}
+
+.sub-option-left {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.match-badge {
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: white;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.sub-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sub-option-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sub-option-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Radio */
+.radio-circle {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--tan);
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.radio-circle.checked {
+  border-color: var(--brown);
+  background: var(--brown);
+}
+
+/* Actions */
+.sub-actions {
+  padding: 14px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}

@@ -1,0 +1,271 @@
+.home-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.icon-btn-nav {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+.icon-btn-nav:focus,
+.icon-btn-nav:focus-visible { outline: none; box-shadow: none; }
+
+/* ── Stories ── */
+.stories-row {
+  display: flex;
+  gap: 12px;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+.stories-row::-webkit-scrollbar { display: none; }
+
+.story-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Regular story circles — plain sand, no border */
+.story-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--sand);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  position: relative;
+}
+
+/* Your own story — slightly larger with + badge */
+.story-circle--own {
+  width: 46px;
+  height: 46px;
+  background: var(--sand);
+}
+
+.story-plus {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  background: var(--brown);
+  color: white;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  border: 1.5px solid var(--cream);
+}
+
+.story-name {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  max-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+/* ── Feed ── */
+.feed { display: flex; flex-direction: column; }
+
+.post-card {
+  border-bottom: 6px solid var(--card-bg);
+}
+
+.post-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--cream);
+}
+
+.post-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.post-username {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+  flex: 1;
+}
+
+.post-username-inline { font-weight: 600; color: var(--text); }
+
+.follow-btn {
+  border: 1px solid var(--border);
+  background: none;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-family: var(--font-body);
+  color: var(--text);
+  cursor: pointer;
+  outline: none;
+}
+
+.post-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+/* Actions */
+.post-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 4px;
+}
+
+.post-actions-left { display: flex; gap: 12px; align-items: center; }
+
+.action-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+.action-btn:focus,
+.action-btn:focus-visible { outline: none; box-shadow: none; }
+
+.bookmark-action { color: var(--text-muted); }
+
+.post-likes {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 12px 3px;
+  color: var(--text);
+}
+
+.post-caption {
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 0 12px 5px;
+  color: var(--text);
+}
+
+.recipe-tag-btn {
+  display: inline-block;
+  background: var(--sand);
+  border: none;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--text);
+  margin: 2px 12px 5px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-weight: 500;
+  outline: none;
+}
+
+.view-cmts-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 2px 12px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  display: block;
+  text-align: left;
+  outline: none;
+}
+
+.cmts-list {
+  padding: 3px 12px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cmt-item { font-size: 13px; line-height: 1.5; color: var(--text); }
+
+/* Comment input */
+.cmt-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.cmt-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.cmt-input {
+  flex: 1;
+  background: var(--sand);
+  border: none;
+  border-radius: 20px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-family: var(--font-body);
+  color: var(--text);
+  outline: none;
+}
+.cmt-input::placeholder { color: var(--text-muted); }
+
+.post-cmt-btn {
+  background: none;
+  border: none;
+  color: var(--brown);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  outline: none;
+}
+
+.post-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 3px 12px 8px;
+}
