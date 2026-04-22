@@ -2,11 +2,30 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import './SubstituteModal.css';
 
+function findSubstituteOptions(substitutes, ingredientName, substituteKey, substituteOptions) {
+  if (Array.isArray(substituteOptions)) return substituteOptions;
+
+  const keyedOptions = substituteKey ? substitutes[substituteKey] : null;
+  if (Array.isArray(keyedOptions)) return keyedOptions;
+
+  const directOptions = substitutes[ingredientName];
+  if (Array.isArray(directOptions)) return directOptions;
+
+  const lookupTarget = String(ingredientName || '').trim().toLowerCase();
+  if (!lookupTarget) return [];
+
+  const matchingKey = Object.keys(substitutes || {}).find(
+    (key) => key.trim().toLowerCase() === lookupTarget
+  );
+  const matchingOptions = matchingKey ? substitutes[matchingKey] : [];
+  return Array.isArray(matchingOptions) ? matchingOptions : [];
+}
+
 export default function SubstituteModal({ data }) {
   const { substituteIngredient, popModal, substitutes } = useApp();
-  const { ingredient, recipeId } = data;
+  const { ingredient, recipeId, substituteKey, substituteOptions } = data;
 
-  const options = substitutes[ingredient.name] || [];
+  const options = findSubstituteOptions(substitutes, ingredient.name, substituteKey, substituteOptions);
   const [selected, setSelected] = useState(options[0]?.name || null);
 
   const handleUse = () => {

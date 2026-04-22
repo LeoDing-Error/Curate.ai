@@ -1,0 +1,177 @@
+{
+  "Oat Milk": [
+    { "name": "Almond Milk", "description": "Similar nutty flavor, slightly thinner", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "2% Milk", "description": "Creamier, less plant-based flavor", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Coconut Milk", "description": "Adds subtle tropical sweetness", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Soy Milk", "description": "Neutral taste, froths well", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Chai Tea Powder": [
+    { "name": "Chai Tea Bags", "description": "Similar flavor, slightly less concentrated", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Masala Spice Mix", "description": "Make your own blend from scratch", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Espresso": [
+    { "name": "Strong Coffee", "description": "Bold brewed coffee with a similar bitter base", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Moka Pot Coffee", "description": "Concentrated stovetop coffee with rich body", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Cold Brew Concentrate", "description": "Smooth concentrated coffee, best for iced drinks", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Vanilla Syrup": [
+    { "name": "Simple Syrup with Vanilla Extract", "description": "Closest sweetness with the same vanilla note", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Maple Syrup", "description": "Adds warm sweetness and a lightly woody finish", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Honey", "description": "Floral sweetness with a thicker texture", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Honey": [
+    { "name": "Maple Syrup", "description": "Similar liquid sweetness with a deeper maple note", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Simple Syrup", "description": "Neutral sweetness that dissolves cleanly", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Brown Sugar Syrup", "description": "Richer sweetness with molasses flavor", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Maple Syrup": [
+    { "name": "Honey", "description": "Liquid sweetener with a floral finish", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Brown Sugar Syrup", "description": "Warm sweetness with a similar depth", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Simple Syrup", "description": "Clean sweetness without the maple note", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Brown Sugar": [
+    { "name": "Sugar", "description": "Sweetens cleanly, but with less molasses depth", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Maple Syrup", "description": "Adds liquid sweetness and warm flavor", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Honey", "description": "Adds sweetness with a floral note", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Sugar": [
+    { "name": "Brown Sugar", "description": "Sweetens with extra molasses depth", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Simple Syrup", "description": "Dissolves faster in iced drinks", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Maple Syrup", "description": "Adds sweetness with a maple finish", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Cinnamon": [
+    { "name": "Cinnamon Stick", "description": "Infuses warm spice without visible powder", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Ground Cardamom", "description": "Warm aromatic spice with a brighter profile", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Pumpkin Spice", "description": "Adds cinnamon-led spice with extra warmth", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Cinnamon Stick": [
+    { "name": "Ground Cinnamon", "description": "Same spice flavor in a faster-dissolving form", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Cardamom Pods", "description": "Infuses a warm, fragrant spice note", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Star Anise", "description": "Adds a sweet licorice-like spice note", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Cardamom": [
+    { "name": "Cinnamon", "description": "Warm spice that works well in coffee and chai", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Nutmeg", "description": "Soft baking spice with a rounded finish", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Chai Spice", "description": "Blended warm spices with cardamom-like depth", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Cold Brew": [
+    { "name": "Chilled Strong Coffee", "description": "Easy iced coffee base with similar strength", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Espresso over Ice", "description": "More intense coffee flavor for quick iced drinks", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Cold Brew Concentrate diluted with Water", "description": "Lets you tune strength to match ready cold brew", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Coarse Ground Coffee": [
+    { "name": "Medium Ground Coffee", "description": "Works with shorter steeping or careful filtering", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "French Press Ground Coffee", "description": "Similar coarse grind for immersion brewing", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Whole Coffee Beans, coarsely ground", "description": "Best option when you can grind fresh", "match": "Best Match", "color": "#2d7a2d" }
+  ],
+  "Medium Ground Coffee": [
+    { "name": "Fine Ground Coffee", "description": "Works with shorter brew times and careful filtering", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Coarse Ground Coffee", "description": "Works with slightly longer contact time", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Whole Coffee Beans, medium ground", "description": "Best option when you can grind fresh", "match": "Best Match", "color": "#2d7a2d" }
+  ],
+  "Fine Ground Coffee": [
+    { "name": "Medium Ground Coffee", "description": "Good for a slightly cleaner cup", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Espresso Ground Coffee", "description": "Similar fine grind for concentrated brewing", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Whole Coffee Beans, finely ground", "description": "Best option when you can grind fresh", "match": "Best Match", "color": "#2d7a2d" }
+  ],
+  "Ethiopian Coffee Beans": [
+    { "name": "Light Roast Coffee Beans", "description": "Preserves a bright, floral cup profile", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Colombian Coffee Beans", "description": "Balanced cup with gentle acidity", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Kenyan Coffee Beans", "description": "Bright fruit notes that suit pour over", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Light Roast Coffee Beans": [
+    { "name": "Ethiopian Coffee Beans", "description": "Bright and aromatic with floral notes", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Medium Roast Coffee Beans", "description": "More rounded flavor with less acidity", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Colombian Coffee Beans", "description": "Balanced flavor that still works in pour over", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Vietnamese Ground Coffee": [
+    { "name": "Dark Roast Ground Coffee", "description": "Bold roast profile that stands up to milk", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Fine Ground Coffee", "description": "Works well for slow drip extraction", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Chicory Coffee Blend", "description": "Adds roasted depth similar to cafe sua da blends", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Matcha Powder": [
+    { "name": "Hojicha Powder", "description": "Roasted green tea powder with a warmer flavor", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Green Tea Concentrate", "description": "Keeps green tea flavor in liquid form", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Strong Brewed Green Tea", "description": "Lighter tea flavor for quick substitutions", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Hojicha Powder": [
+    { "name": "Matcha Powder", "description": "Green tea powder with a brighter grassy note", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Roasted Green Tea Bags", "description": "Closest roasted tea flavor if steeped strong", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Genmaicha Tea", "description": "Toasty green tea with roasted rice notes", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Black Tea Bags": [
+    { "name": "Loose Black Tea", "description": "Same base tea flavor with adjustable strength", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Earl Grey Tea", "description": "Black tea with a citrusy bergamot accent", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Thai Tea Leaves", "description": "Strong black tea blend for sweet iced drinks", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Earl Grey Tea": [
+    { "name": "Black Tea Bags with Orange Peel", "description": "Black tea plus citrus notes to mimic bergamot", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "English Breakfast Tea", "description": "Similar black tea strength without bergamot", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Lady Grey Tea", "description": "Lighter bergamot tea with citrus aroma", "match": "Best Match", "color": "#2d7a2d" }
+  ],
+  "Green Tea Bags": [
+    { "name": "Genmaicha Tea", "description": "Green tea with toasted rice warmth", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Matcha Powder", "description": "Stronger green tea flavor in powdered form", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Hojicha Powder", "description": "Roasted green tea flavor with less grassiness", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Genmaicha Tea": [
+    { "name": "Green Tea Bags", "description": "Clean green tea base without toasted rice", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Hojicha Powder", "description": "Roasted tea flavor with a warm finish", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Sencha Tea", "description": "Bright Japanese green tea with fresh notes", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Rooibos Tea": [
+    { "name": "Herbal Tea Bags", "description": "Caffeine-free infusion with a gentle body", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Decaf Black Tea", "description": "Keeps tea strength without caffeine", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Honeybush Tea", "description": "Naturally sweet herbal tea close to rooibos", "match": "Best Match", "color": "#2d7a2d" }
+  ],
+  "Thai Tea Leaves": [
+    { "name": "Black Tea Bags", "description": "Strong black tea base for sweet milk tea", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Assam Tea", "description": "Bold malty tea that stands up to milk", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Chai Tea Bags", "description": "Strong spiced tea for a different cafe-style profile", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Cocoa Powder": [
+    { "name": "Chocolate Syrup", "description": "Adds chocolate flavor and sweetness together", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Mocha Sauce", "description": "Cafe-style chocolate sauce for coffee drinks", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Melted Dark Chocolate", "description": "Richer chocolate flavor with more body", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Caramel Sauce": [
+    { "name": "Brown Sugar Syrup", "description": "Warm caramel-like sweetness", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Maple Syrup", "description": "Deep liquid sweetness with a maple finish", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Vanilla Syrup", "description": "Sweet syrup base with a softer flavor", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Lavender Syrup": [
+    { "name": "Vanilla Syrup", "description": "Gentle floral-adjacent sweetness", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Honey", "description": "Floral sweetness that suits lattes", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Simple Syrup", "description": "Neutral sweetness without the lavender note", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Simple Syrup": [
+    { "name": "Sugar", "description": "Same sweetness, best dissolved in warm liquid", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Honey", "description": "Liquid sweetener with floral character", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Maple Syrup", "description": "Liquid sweetener with warmer flavor", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Fresh Mint": [
+    { "name": "Mint Syrup", "description": "Mint flavor with added sweetness", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Dried Mint", "description": "Concentrated mint flavor for steeping", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Basil", "description": "Fresh herbal note with a different aroma", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Orange Peel": [
+    { "name": "Orange Zest", "description": "Closest fresh citrus oil substitute", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Lemon Peel", "description": "Bright citrus aroma with sharper flavor", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Orange Extract", "description": "Concentrated orange flavor, use sparingly", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Lime Slice": [
+    { "name": "Lemon Slice", "description": "Bright citrus garnish with similar acidity", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Lime Juice", "description": "Adds lime acidity without the garnish", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Orange Slice", "description": "Sweeter citrus garnish for a softer finish", "match": "Okay", "color": "#7a5a2d" }
+  ],
+  "Sea Salt": [
+    { "name": "Kosher Salt", "description": "Clean salt flavor with easy pinch control", "match": "Best Match", "color": "#2d7a2d" },
+    { "name": "Table Salt", "description": "Same salty effect, use a little less", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Flaky Salt", "description": "Delicate salty finish for topping drinks", "match": "Good Match", "color": "#5a7a2d" }
+  ],
+  "Tonic Water": [
+    { "name": "Sparkling Water with Simple Syrup", "description": "Keeps fizz and sweetness without quinine", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Club Soda with Lime", "description": "Crisp and fizzy with citrus brightness", "match": "Good Match", "color": "#5a7a2d" },
+    { "name": "Ginger Ale", "description": "Sweet fizz with a warm ginger note", "match": "Okay", "color": "#7a5a2d" }
+  ]
+}

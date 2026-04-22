@@ -1,7 +1,55 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { SUBSTITUTES } from '../data/demoData';
 import './RecipeDetailModal.css';
+
+const SettingsIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </svg>
+);
+
+const BookmarkIcon = ({ filled }) => (
+  <svg
+    width="18"
+    height="22"
+    viewBox="0 0 24 24"
+    fill={filled ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+  </svg>
+);
+
+const BackIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M15 18l-6-6 6-6" />
+  </svg>
+);
 
 // ── Settings sheet ─────────────────────────────────────────────────────────────
 function SettingsSheet({ onClose }) {
@@ -57,7 +105,7 @@ function SettingsSheet({ onClose }) {
 
 // ── Main modal ─────────────────────────────────────────────────────────────────
 export default function RecipeDetailModal({ data }) {
-  const { recipes, toggleSaveRecipe, pushModal, popModal } = useApp();
+  const { recipes, toggleSaveRecipe, pushModal, popModal, substitutes } = useApp();
 
   // Always use live recipe data (so substitutions show immediately)
   const recipe = recipes.find(r => r.id === data.id) || data;
@@ -67,11 +115,34 @@ export default function RecipeDetailModal({ data }) {
     (recipe.missingItems || []).length > 0
   );
 
+  const getSubstituteMatch = (ingredientName) => {
+    const directOptions = substitutes?.[ingredientName];
+    if (Array.isArray(directOptions)) {
+      return { key: ingredientName, options: directOptions };
+    }
+
+    const lookupTarget = String(ingredientName || '').trim().toLowerCase();
+    if (!lookupTarget) return null;
+
+    const matchingKey = Object.keys(substitutes || {}).find(
+      (key) => key.trim().toLowerCase() === lookupTarget
+    );
+    const matchingOptions = matchingKey ? substitutes[matchingKey] : [];
+    return Array.isArray(matchingOptions) ? { key: matchingKey, options: matchingOptions } : null;
+  };
+
   const handleSubstitute = (ingredient) => {
-    if (!SUBSTITUTES[ingredient.name]) return;
+    const match = getSubstituteMatch(ingredient.name);
+    if (!match || match.options.length === 0) return;
+
     pushModal({
       type: 'substitute',
-      data: { ingredient, recipeId: recipe.id },
+      data: {
+        ingredient,
+        recipeId: recipe.id,
+        substituteKey: match.key,
+        substituteOptions: match.options,
+      },
     });
   };
 
@@ -93,8 +164,22 @@ export default function RecipeDetailModal({ data }) {
           alt={recipe.title}
           onError={e => { e.target.src = 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&q=80'; }}
         />
-        <button className="hero-back-btn" onClick={popModal}>←</button>
-        <button className="hero-settings-btn" onClick={() => setShowSettings(true)}>⚙️</button>
+        <button
+          className="hero-back-btn"
+          onClick={popModal}
+          aria-label="Back"
+          title="Back"
+        >
+          <BackIcon />
+        </button>
+        <button
+          className="hero-settings-btn"
+          onClick={() => setShowSettings(true)}
+          aria-label="Recipe settings"
+          title="Recipe settings"
+        >
+          <SettingsIcon />
+        </button>
       </div>
 
       {/* Missing item notification */}
@@ -123,8 +208,10 @@ export default function RecipeDetailModal({ data }) {
           <button
             className={`bookmark-btn ${recipe.saved ? 'saved' : ''}`}
             onClick={() => toggleSaveRecipe(recipe.id)}
+            aria-label={recipe.saved ? 'Unsave recipe' : 'Save recipe'}
+            title={recipe.saved ? 'Unsave recipe' : 'Save recipe'}
           >
-            {recipe.saved ? '🔖' : '🏷'}
+            <BookmarkIcon filled={recipe.saved} />
           </button>
         </div>
 
@@ -146,7 +233,8 @@ export default function RecipeDetailModal({ data }) {
         <div className="ingredients-list">
           {recipe.ingredients.map((ing, i) => {
             const isMissing = (recipe.missingItems || []).includes(ing.name);
-            const hasSubstitute = !!SUBSTITUTES[ing.name];
+            const substituteMatch = getSubstituteMatch(ing.name);
+            const hasSubstitute = (substituteMatch?.options || []).length > 0;
             return (
               <div key={i} className="ingredient-row">
                 <span className={`ing-indicator ${isMissing ? 'missing' : 'have'}`} />

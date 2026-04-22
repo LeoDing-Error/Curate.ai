@@ -15,6 +15,7 @@
     "dev": "npm start",
     "seed:production": "node scripts/seed-production.mjs",
     "migrate": "npm run seed:production",
+    "substitutes:update": "node scripts/update-ingredient-substitutes.mjs",
     "images:replace": "node scripts/replace-storage-images.mjs",
     "deploy": "node scripts/deploy.mjs"
   },

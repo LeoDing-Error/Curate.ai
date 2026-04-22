@@ -1,3 +1,5 @@
+import ingredientSubstitutes from './ingredientSubstitutes.json';
+
 // ─── Curate.ai Demo Data ───────────────────────────────────────────────────
 
 export const CURRENT_USER = {
@@ -402,18 +404,7 @@ export const INITIAL_REVIEWS = {
   r4: [], r5: [], r6: [], r7: [],
 };
 
-export const SUBSTITUTES = {
-  'Oat Milk': [
-    { name: 'Almond Milk', description: 'Similar nutty flavor, slightly thinner', match: 'Best Match', color: '#2d7a2d' },
-    { name: '2% Milk', description: 'Creamier, less plant-based flavor', match: 'Good Match', color: '#5a7a2d' },
-    { name: 'Coconut Milk', description: 'Adds subtle tropical sweetness', match: 'Good Match', color: '#5a7a2d' },
-    { name: 'Soy Milk', description: 'Neutral taste, froths well', match: 'Okay', color: '#7a5a2d' },
-  ],
-  'Chai Tea Powder': [
-    { name: 'Chai Tea Bags', description: 'Similar flavor, slightly less concentrated', match: 'Best Match', color: '#2d7a2d' },
-    { name: 'Masala Spice Mix', description: 'Make your own blend from scratch', match: 'Good Match', color: '#5a7a2d' },
-  ],
-};
+export const SUBSTITUTES = ingredientSubstitutes;
 
 export const ALL_INGREDIENTS = [
   'Espresso Beans', 'Oat Milk', 'Vanilla Syrup', 'Ice', 'Almond Milk', 'Whole Milk',

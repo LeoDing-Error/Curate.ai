@@ -31,6 +31,8 @@ function loadDotEnvLocal() {
 
 function loadDemoData() {
   const demoPath = path.join(repoRoot, 'src/data/demoData.js');
+  const substitutesPath = path.join(repoRoot, 'src/data/ingredientSubstitutes.json');
+  const ingredientSubstitutes = JSON.parse(fs.readFileSync(substitutesPath, 'utf8'));
   const source = fs.readFileSync(demoPath, 'utf8');
   const exportNames = [];
   const exportRegex = /export\s+const\s+([A-Za-z0-9_]+)\s*=/g;
@@ -44,8 +46,11 @@ function loadDemoData() {
     throw new Error('Unable to parse demoData exports.');
   }
 
-  const transformed = `${source.replace(/export\s+const\s+/g, 'const ')}\nmodule.exports = { ${exportNames.join(', ')} };\n`;
-  const context = { module: { exports: {} }, exports: {} };
+  const transformedSource = source
+    .replace(/import\s+ingredientSubstitutes\s+from\s+['"]\.\/ingredientSubstitutes\.json['"];\s*/g, '')
+    .replace(/export\s+const\s+/g, 'const ');
+  const transformed = `${transformedSource}\nmodule.exports = { ${exportNames.join(', ')} };\n`;
+  const context = { module: { exports: {} }, exports: {}, ingredientSubstitutes };
   vm.runInNewContext(transformed, context, { filename: 'demoData.js', timeout: 1000 });
   return context.module.exports;
 }
