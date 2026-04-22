@@ -20,6 +20,7 @@ import BottomNav from './components/BottomNav';
 // Modals
 import CreateMenuModal   from './modals/CreateMenuModal';
 import CreatePostModal   from './modals/CreatePostModal';
+import EditProfileModal  from './modals/EditProfileModal';
 import RecipeDetailModal from './modals/RecipeDetailModal';
 import SubstituteModal   from './modals/SubstituteModal';
 import StartMakingModal  from './modals/StartMakingModal';
@@ -34,6 +35,7 @@ function ModalRenderer() {
     switch (currentModal.type) {
       case 'createMenu':   return <CreateMenuModal />;
       case 'createPost':   return <CreatePostModal />;
+      case 'editProfile':  return <EditProfileModal />;
       case 'recipeDetail': return <RecipeDetailModal data={currentModal.data} />;
       case 'substitute':   return <SubstituteModal   data={currentModal.data} />;
       case 'startMaking':  return <StartMakingModal  data={currentModal.data} />;

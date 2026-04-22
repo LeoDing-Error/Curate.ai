@@ -4,3 +4,4 @@ build
 .firebase
 .env.local
 .DS_Store
+.superpowers/

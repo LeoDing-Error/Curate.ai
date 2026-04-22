@@ -13,6 +13,7 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "dev": "npm start",
+    "test": "react-scripts test",
     "seed:production": "node scripts/seed-production.mjs",
     "migrate": "npm run seed:production",
     "substitutes:update": "node scripts/update-ingredient-substitutes.mjs",

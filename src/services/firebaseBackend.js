@@ -30,6 +30,7 @@ import {
   SUBSTITUTES,
 } from '../data/demoData';
 import { auth, db, hasFirebaseConfig, storage } from '../lib/firebase';
+import { buildProfileUpdate } from '../utils/profile';
 
 const USERS_COLLECTION = 'users';
 const RECIPES_COLLECTION = 'recipes';
@@ -173,6 +174,29 @@ async function uploadPostImageIfNeeded(uid, postId, postData, fallbackAlt) {
   };
 }
 
+async function uploadProfileAvatarIfNeeded(uid, profileData, fallbackAlt) {
+  const avatarFile = profileData?.avatarFile;
+  const avatar = normalizeText(profileData?.avatar);
+
+  if (!isFileLike(avatarFile)) {
+    return isBlobUrl(avatar) ? null : avatar || null;
+  }
+
+  if (!storage) {
+    throw new Error('Firebase Storage is not configured. Profile photo uploads are unavailable.');
+  }
+
+  const safeName = sanitizeFilename(avatarFile.name);
+  const storagePath = `users/${uid}/profile/${Date.now()}-${safeName}`;
+  const ref = storageRef(storage, storagePath);
+  const snapshot = await uploadBytes(ref, avatarFile, {
+    contentType: avatarFile.type || 'image/jpeg',
+  });
+  const url = await getDownloadURL(snapshot.ref);
+
+  return url || normalizeText(fallbackAlt) || null;
+}
+
 function toMillis(value) {
   if (!value) return 0;
   if (typeof value.toMillis === 'function') return value.toMillis();
@@ -265,26 +289,19 @@ function getUserDefaults(uid, userData = {}) {
   };
 }
 
-function normalizeUserState(uid, data = {}, userData = {}) {
+export function normalizeUserState(uid, data = {}, userData = {}) {
   const defaults = getUserDefaults(uid, userData);
   const fields = normalizeUserFields(userData, defaults.profile);
   const profileData = isObject(data.profile) ? data.profile : {};
-  const hasUserOverrides = Boolean(userData.username || userData.name || userData.email);
 
   return {
     profile: {
       ...defaults.profile,
       ...profileData,
       id: uid,
-      username: hasUserOverrides
-        ? fields.username || profileData.username || defaults.profile.username
-        : profileData.username || defaults.profile.username,
-      name: hasUserOverrides
-        ? fields.name || profileData.name || defaults.profile.name
-        : profileData.name || defaults.profile.name,
-      email: hasUserOverrides
-        ? fields.email || profileData.email || defaults.profile.email || null
-        : profileData.email || defaults.profile.email || null,
+      username: profileData.username || fields.username || defaults.profile.username,
+      name: profileData.name || fields.name || defaults.profile.name,
+      email: fields.email || profileData.email || defaults.profile.email || null,
     },
     myCafe: normalizeMyCafe(data.myCafe || defaults.myCafe),
     likedPostIds: isStringArray(data.likedPostIds) ? uniqueStrings(data.likedPostIds) : [],
@@ -776,6 +793,62 @@ export async function restoreSessionFromFirebase() {
 export async function logoutFromFirebase() {
   if (!auth) return;
   await signOut(auth);
+}
+
+export async function updateUserProfileInFirebase(profileData = {}, userData = {}) {
+  const authUser = ensureSignedIn();
+  const uid = authUser.uid;
+  const uploadedAvatar = await uploadProfileAvatarIfNeeded(
+    uid,
+    profileData,
+    profileData.name || userData.name || userData.username || uid
+  );
+  let savedProfile = null;
+
+  await runTransaction(db, async (tx) => {
+    const userRef = userDocRef(uid);
+    const userSnapshot = await tx.get(userRef);
+    const userState = normalizeUserState(uid, userSnapshot.exists() ? userSnapshot.data() : {}, userData);
+    const requestedAvatar = normalizeText(profileData.avatar);
+    const nextAvatar = uploadedAvatar
+      ?? (isBlobUrl(requestedAvatar) ? userState.profile.avatar || null : requestedAvatar || userState.profile.avatar || null);
+    const nextProfile = buildProfileUpdate(userState.profile, {
+      ...profileData,
+      avatar: nextAvatar,
+    });
+
+    if (!nextProfile.name) {
+      throw new Error('Name is required.');
+    }
+    if (!nextProfile.username) {
+      throw new Error('Username is required.');
+    }
+
+    savedProfile = nextProfile;
+    tx.set(
+      userRef,
+      {
+        ...userState,
+        profile: nextProfile,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  });
+
+  if (savedProfile && authUser) {
+    await updateProfile(authUser, {
+      displayName: savedProfile.name,
+      photoURL: savedProfile.avatar || null,
+    });
+  }
+
+  return fetchMergedState(uid, {
+    ...userData,
+    name: savedProfile?.name,
+    username: savedProfile?.username,
+    email: savedProfile?.email || userData.email,
+  });
 }
 
 export async function toggleLikeInFirebase(postId, userData = {}) {

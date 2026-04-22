@@ -6,7 +6,13 @@ export const CURRENT_USER = {
   id: 'user_alex',
   username: 'alex_brews',
   name: 'Alex',
+  avatar: null,
   bio: 'Coffee enthusiast & home barista. Sharing my daily brews and recipes.',
+  sharing: {
+    showName: true,
+    showBio: true,
+    showEmail: false,
+  },
   postsCount: 24,
   followers: 1248,
   following: 342,

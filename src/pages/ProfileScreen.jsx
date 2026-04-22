@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
+import { normalizeProfileSharing } from '../utils/profile';
 import './ProfileScreen.css';
 
 const GearIcon = () => (
@@ -46,6 +47,11 @@ export default function ProfileScreen() {
   const isDemoUser = user.username === 'alex_brews';
   const followersCount = isDemoUser ? 1248 : 0;
   const followingCount = isDemoUser ? 342 : 0;
+  const sharing = normalizeProfileSharing(user.sharing);
+  const visibleProfileDetails = [
+    sharing.showName && user.name ? user.name : null,
+    sharing.showEmail && user.email ? user.email : null,
+  ].filter(Boolean);
 
   const myPosts = [...userPosts, ...feed.filter(p => p.userId === user.id || p.username === user.username)]
     .filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i);
@@ -70,7 +76,13 @@ export default function ProfileScreen() {
       </div>
 
       <div className="profile-stats-row">
-        <div className="profile-avatar-circle"><PersonIcon /></div>
+        <div className="profile-avatar-circle">
+          {user.avatar ? (
+            <img src={user.avatar} alt={`${user.username} profile`} />
+          ) : (
+            <PersonIcon />
+          )}
+        </div>
         <div className="profile-stats">
           {[
             { label: 'Posts',     value: myPosts.length || (isDemoUser ? 24 : 0) },
@@ -85,9 +97,18 @@ export default function ProfileScreen() {
         </div>
       </div>
 
-      <button className="edit-profile-btn">Edit Profile</button>
+      <button className="edit-profile-btn" onClick={() => pushModal({ type: 'editProfile' })}>
+        Edit Profile
+      </button>
       <button className="logout-btn" onClick={() => void logout()}>Log Out</button>
-      <p className="profile-bio">{user.bio}</p>
+      {(visibleProfileDetails.length > 0 || (sharing.showBio && user.bio)) && (
+        <div className="profile-info-block">
+          {visibleProfileDetails.map((detail) => (
+            <p key={detail} className="profile-detail-line">{detail}</p>
+          ))}
+          {sharing.showBio && user.bio ? <p className="profile-bio">{user.bio}</p> : null}
+        </div>
+      )}
 
       <div className="profile-tabs">
         {TABS.map(({ id, Icon }) => (

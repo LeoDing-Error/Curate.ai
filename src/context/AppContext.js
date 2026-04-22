@@ -25,7 +25,9 @@ import {
   substituteIngredientInFirebase,
   toggleLikeInFirebase,
   toggleSaveRecipeInFirebase,
+  updateUserProfileInFirebase,
 } from '../services/firebaseBackend';
+import { buildProfileUpdate } from '../utils/profile';
 
 const AppContext = createContext(null);
 
@@ -138,8 +140,11 @@ export function AppProvider({ children }) {
       username: user.username,
       name: user.name,
       email: user.email || null,
+      avatar: user.avatar || null,
+      bio: user.bio || '',
+      sharing: user.sharing,
     }),
-    [user.email, user.name, user.username]
+    [user.avatar, user.bio, user.email, user.name, user.sharing, user.username]
   );
 
   const applyFirebaseResult = useCallback(
@@ -290,6 +295,38 @@ export function AppProvider({ children }) {
     setIsLoggedIn(false);
     setAuthScreen('login');
   }, [resetLocalState]);
+
+  const updateUserProfile = useCallback(
+    async (profileData = {}) => {
+      const nextUser = buildProfileUpdate(user, profileData);
+
+      if (!nextUser.name) {
+        throw new Error('Name is required.');
+      }
+      if (!nextUser.username) {
+        throw new Error('Username is required.');
+      }
+
+      setDataError('');
+      setUser(nextUser);
+
+      if (!isFirebaseEnabled) {
+        return nextUser;
+      }
+
+      try {
+        const payload = await updateUserProfileInFirebase(profileData, getUserDataForFirebase());
+        applyFirebaseResult(payload);
+        return payload?.state?.user || nextUser;
+      } catch (error) {
+        const message = error?.message || 'Failed to sync profile changes.';
+        setDataError(message);
+        setUser(user);
+        throw new Error(message);
+      }
+    },
+    [applyFirebaseResult, getUserDataForFirebase, user]
+  );
 
   // ── Feed actions ──────────────────────────────────────────────────────
   const toggleLike = useCallback((postId) => {
@@ -549,6 +586,7 @@ export function AppProvider({ children }) {
         addCafeItem,
         removeCafeItem,
         addReview,
+        updateUserProfile,
         // Diagnostics
         isFirebaseEnabled,
       }}
